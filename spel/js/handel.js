@@ -46,7 +46,7 @@ export function butiken(plats = 'hem') {
 async function kopa(k) {
   if (performance.now() < slapp) return; slapp = performance.now() + 60000; const svar = await kop(k, platsNu); slapp = 0;
   if (svar === 'avbrutet') return; if (svar === 'vantar') { radio(t('kopVantar')); return; } if (svar === 'agt') { oppet?.om?.(); return; }
-  if (svar !== 'ok') { Ljud.spela('nej'); radio(t('kopFel')); return; } tack(k);
+  if (svar !== 'ok') { Ljud.spela('nej'); if (!window.__kopskydd) radio(t('kopFel')); return; } tack(k);
 }
 let tackat = { k: '', t: 0 };
 export function tack(k) {

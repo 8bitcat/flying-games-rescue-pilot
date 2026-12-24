@@ -1,19 +1,19 @@
 // Köpen i App Store (StoreKit 2 genom @capgo/native-purchases). ?testkop=1 låtsas köpa i proven.
 import { BUNDLE } from './config.js';
-import { FRAGA, tillagg, stat, stat8 } from './mobil.js';
-// en = engångsköp (kan återställas). usd visas bara tills App Store har svarat med det riktiga priset.
+import { FRAGA, tillagg, stat8 } from './mobil.js';
+// en = engångsköp (kan återställas). usd visas bara på webben; i appen står … tills App Store har svarat.
 export const VAROR = {
-  pilot: { usd: '$0.99', sek: 12, en: true, marken: 60 },
-  crew: { usd: '$4.99', sek: 59, en: true },
+  pilot: { usd: '$0.99', sek: 9, en: true, marken: 60 },
+  crew: { usd: '$4.99', sek: 69, en: true },
   paint: { usd: '$3.99', sek: 49, en: true },
   airbase: { usd: '$19.99', sek: 249, en: true, marken: 800 },
-  pouch: { usd: '$2.99', sek: 29, marken: 150 },
-  chest: { usd: '$7.99', sek: 89, marken: 500 },
+  pouch: { usd: '$2.99', sek: 39, marken: 150 },
+  chest: { usd: '$7.99', sek: 99, marken: 500 },
 };
 const PRE = BUNDLE + '.', pris = {}, np = () => tillagg('NativePurchases'), prov = FRAGA.has('testkop');
 let K = { ge() {}, har: () => false, bokford() {}, ager: () => false }, igang = false;
 export const koppla = (o) => { K = { ...K, ...o }; };
-export const prisFor = (k) => pris[k] || VAROR[k].usd;
+export const prisFor = (k) => pris[k] || (np() ? '…' : VAROR[k].usd);
 const belopp = (s) => { const m = String(s).replace(/[^\d.,]/g, '').match(/^(.*?)(?:[.,](\d{2}))?$/); return +(m[1].replace(/[.,]/g, '') + '.' + (m[2] || 0)); };
 export const merAn = () => { const v = (x) => VAROR[x].marken / belopp(prisFor(x)); return Math.floor((v('chest') / v('pouch') - 1) * 100) || 0; };
 // vad n märken motsvarar i riktiga pengar, räknat på Märkesväskan och skrivet som App Store skriver priset
@@ -54,8 +54,8 @@ export async function aterstall(tyst) {
 }
 export function oppnaButiken(andrat) {
   const n = np(); if (!n) return;
-  n.addListener?.('transactionUpdated', (tx) => { const k = ta(tx); if (k) { if (!igang) stat('kop'); andrat(k); } });
-  n.getProducts({ productIdentifiers: Object.keys(VAROR).map((k) => PRE + k), productType: 'inapp' }).then((r) => {
+  n.addListener?.('transactionUpdated', (tx) => { const k = ta(tx); if (k) { if (!igang) stat8('kop', k, parseFloat(prisFor(k).replace(/[^\d.,]/g, '').replace(',', '.')) || VAROR[k].sek, prisFor(k).replace(/[\d.,\s]/g, '').slice(0, 3) || 'USD', 'sent'); andrat(k); } });
+  n.getProducts({ productIdentifiers: Object.keys(VAROR).map((k) => PRE + k), productType: 'inapp', vantaTills: true }).then((r) => {
     for (const p of r?.products || []) { const k = String(p.identifier || p.productIdentifier || '').slice(PRE.length); if (VAROR[k] && p.priceString) pris[k] = String(p.priceString).replace(/[\u00a0\u202f\u2009]/g, ' '); }
     andrat(null);
   }).catch(() => {});
