@@ -2,7 +2,7 @@
 @font-face { font-family: Vinge; src: url(fonts/Shrikhand-Regular.ttf); font-display: block; }
 @font-face { font-family: Skylt; src: url(fonts/SairaSemiCondensed-SemiBold.ttf); font-weight: 600; font-display: block; }
 @font-face { font-family: Skylt; src: url(fonts/SairaSemiCondensed-ExtraBold.ttf); font-weight: 800; font-display: block; }
-:root { --natt: #2b2f45; --natt2: #3d4362; --papper: #fbe9cb; --papper2: #f3dbb2; --ljus: #fff6e4; --gul: #f2b632; --rod: #d9533b; --rod2: #ad3d2a; --gron: #5f8a5a; --gron2: #456b44; --bla: #4c86a8; --bla2: #366784; --upp: max(env(safe-area-inset-top), var(--prov-upp, 0px)); --ner: max(env(safe-area-inset-bottom), var(--prov-ner, 0px)); }
+:root { --vy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%239fd0de' d='M0 0h80v80H0z'/%3E%3Cpath fill='%23b8dde4' d='M0 22l28-9 24 12 28-10v65H0z'/%3E%3Cpath fill='%23d5e8e2' d='M0 42l34-8 46 6v40H0z'/%3E%3Cpath fill='%23fff4cf' d='M58 9l6 2 2 6-2 6-6 2-6-2-2-6 2-6z'/%3E%3Cpath fill='%23a9bccb' d='M-6 60L16 26l6 34z'/%3E%3Cpath fill='%238ba0b8' d='M16 26l22 34H22z'/%3E%3Cpath fill='%23fffaf2' d='M16 26l-7 11 5-1 3 4z'/%3E%3Cpath fill='%23d3dcea' d='M16 26l1 14 3-3 5 2z'/%3E%3Cpath fill='%23b9c4cc' d='M34 60l24-27 4 27z'/%3E%3Cpath fill='%2397a8bb' d='M58 33l28 27H62z'/%3E%3Cpath fill='%23fffaf2' d='M58 33l-8 9 5 0 4 3z'/%3E%3Cpath fill='%23d3dcea' d='M58 33l1 12 4-3 5 2z'/%3E%3Cpath fill='%238db866' d='M0 57l26-6 24 7H0z'/%3E%3Cpath fill='%237aa95a' d='M26 51l54 5v24H0V57z'/%3E%3Cpath fill='%239cc470' d='M0 66l34-7 20 21H0z'/%3E%3Cpath fill='%236b9a52' d='M54 80l26-16v16z'/%3E%3C/svg%3E"); --natt: #2b2f45; --natt2: #3d4362; --papper: #fbe9cb; --papper2: #f3dbb2; --ljus: #fff6e4; --gul: #f2b632; --rod: #d9533b; --rod2: #ad3d2a; --gron: #5f8a5a; --gron2: #456b44; --bla: #4c86a8; --bla2: #366784; --upp: max(env(safe-area-inset-top), var(--prov-upp, 0px)); --ner: max(env(safe-area-inset-bottom), var(--prov-ner, 0px)); }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; background: #f0b285; position: fixed; inset: 0; width: 100%; touch-action: none; overscroll-behavior: none; }
 body { font: 600 16px/1.22 Skylt, sans-serif; color: var(--natt); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
@@ -125,7 +125,7 @@ h1, h2, h3, .vinge { font-family: Vinge, serif; font-weight: 400; line-height: 1
 .kort { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px; border-radius: 16px; background: var(--ljus); box-shadow: 0 2px 0 #dcc094; margin-bottom: 9px; }
 .kort.vald { box-shadow: 0 0 0 3px var(--gron), 0 4px 0 var(--gron); }
 .kort.last { background: #ecd9b4; }
-.kort .bild { width: 62px; height: 62px; border-radius: 13px; background: linear-gradient(#bfe0e4, #f3dbb2); flex: none; object-fit: cover; display: grid; place-items: center; }
+.kort .bild { width: 62px; height: 62px; border-radius: 13px; background: var(--vy) center / cover; flex: none; object-fit: cover; display: grid; place-items: center; }
 .kort .bild img { width: 100%; height: 100%; object-fit: contain; display: block; min-width: 0; min-height: 0; }
 .kort .bild.stor { width: 92px; height: 76px; }
 .kort.last .bild { filter: grayscale(.7) brightness(.92); }
@@ -195,7 +195,7 @@ p.sag { font-size: 16px; line-height: 1.28; }
 .beloning > span { display: flex; align-items: center; gap: 5px; font: 400 23px Vinge; background: var(--ljus); border-radius: 14px; padding: 6px 14px; }
 .rutnat { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
 .rutnat span { position: relative; width: 62px; text-align: center; font-size: 11.5px; line-height: 1.04; }
-.rutnat img { width: 52px; height: 52px; border-radius: 13px; background: linear-gradient(#bfe0e4, #f3dbb2); }
+.rutnat img { width: 52px; height: 52px; border-radius: 13px; background: var(--vy) center / cover; }
 .rutnat .ny { position: absolute; right: -2px; top: -5px; width: auto; background: var(--rod); color: #fff; font: 800 11px Skylt; border-radius: 8px; padding: 2px 5px; }
 
 /* kartan */
@@ -216,7 +216,7 @@ p.sag { font-size: 16px; line-height: 1.28; }
 .larmrad button.vald { box-shadow: 0 0 0 3px var(--rod); }
 .order { flex: none; padding: 9px 12px calc(var(--ner) + 13px); }
 .order .huvud { display: flex; gap: 11px; align-items: center; }
-.order .huvud > img { width: 66px; height: 66px; border-radius: 15px; background: linear-gradient(#bfe0e4, #f3dbb2); }
+.order .huvud > img { width: 66px; height: 66px; border-radius: 15px; background: var(--vy) center / cover; }
 .order h3 { font-size: 20px; }
 .order p { font-size: 14px; line-height: 1.17; }
 .taggar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }

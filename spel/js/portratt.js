@@ -1,12 +1,12 @@
 // Fotoboxen: riktiga modeller som små bilder i menyerna. f: = någon, h: = helikopter, b: = hus, l: = lack, m: = hjälm, v: = vimpel
 import { T, rita, slang, led } from './form.js';
 import { helikopter, hjalm } from './hangar.js';
-import { varelse, ror } from './levande.js';
+import { varelse, ror, ansikte } from './levande.js';
 import { hus } from './bygd.js';
 import { vimpeln } from './hemma.js';
-const klara = new Map(), vantar = new Map(), S = 176; let duk = null, kam, scen, igang = false;
+const klara = new Map(), vantar = new Map(), S = 240; let duk = null, kam, scen, igang = false;
 function box() {
-  duk = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); duk.setPixelRatio(1); duk.setSize(S, S); duk.setClearColor(0, 0); scen = new T.Scene(); scen.add(new T.HemisphereLight('#fff3df', '#8a86a8', 2)); const l = new T.DirectionalLight('#ffe6b8', 2.5); l.position.set(-5, 8, 9); scen.add(l); kam = new T.PerspectiveCamera(24, 1, 0.1, 200);
+  duk = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); duk.setPixelRatio(1); duk.setSize(S, S); duk.setClearColor(0, 0); scen = new T.Scene(); scen.add(new T.HemisphereLight('#fff3df', '#8a86a8', 2)); const l = new T.DirectionalLight('#ffe6b8', 2.5); l.position.set(-5, 8, 9); scen.add(l); const k2 = new T.DirectionalLight('#a8c4ff', 0.9); k2.position.set(7, 4, -6); scen.add(k2); kam = new T.PerspectiveCamera(24, 1, 0.1, 200);
 }
 function modell(k) {
   const [sort, a, b, c] = k.split(':');
@@ -14,7 +14,7 @@ function modell(k) {
   if (sort === 'h') { const g = helikopter(a, { lack: b || 'sunny', hjalmar: c || 'orange' }); g.userData.snurra(1, 0.02); g.rotation.set(0.16, -0.62, 0); return [g, 1.55, 0]; }
   if (sort === 'b') { const g = hus(a, Math.max(1, +b || 1)); g.rotation.set(0.24, 0.42, 0); return [g, 1.02, 0]; }
   if (sort === 'l') { const g = helikopter('bumble', { lack: a }); g.userData.snurra(1, 0.02); g.rotation.set(0.16, -0.62, 0); return [g, 1.55, 0]; }
-  if (sort === 'm') { const g = led(0, 0, 0, rita((f) => { f.boll(0, 0, 0, 0.42, 0.42, 0.4, '#f0bd92', 9, 6); for (const x of [-0.15, 0.15]) f.lada(x, -0.06, 0.375, 0.085, 0.14, 0.05, '#2a2636'); hjalm(f, 0, 0.1, -0.05, 0.51, a); })); g.rotation.y = 0.45; return [g, 1, 0]; }
+  if (sort === 'm') { const g = led(0, 0, 0, rita((f) => { ansikte(f, '#f0bd92'); hjalm(f, 0, 0.1, -0.05, 0.51, a); })); g.rotation.y = 0.45; return [g, 1, 0]; }
   const g = led(0, 0, 0, vimpeln(a)); g.rotation.y = 0.25; return [g, 1, 0];
 }
 function ta(k) {

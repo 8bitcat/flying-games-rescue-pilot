@@ -15,7 +15,9 @@ export const GLAS = new T.MeshLambertMaterial({ color: '#bfe3ea', transparent: t
 export const LJUS = new T.MeshBasicMaterial({ vertexColors: true });
 
 export class Form {
-  constructor(lek = 0.05) { this.p = []; this.c = []; this.m = new T.Matrix4(); this.lek = lek; }
+  constructor(lek = 0.05) { this.p = []; this.c = []; this.m = new T.Matrix4(); this.lek = lek; this.ton = null; }
+  // markskugga: allt som ritas i fn mörknar mjukt ner mot y0 (s = hur mycket, h = hur högt upp)
+  mark(y0, h, s, fn) { const forr = this.ton, y = v.set(0, y0, 0).applyMatrix4(this.m).y; this.ton = (q) => (1 - s * (1 - Math.max(0, Math.min(1, (q[1] - y) / h)))) * (forr ? forr(q) : 1); fn(this); this.ton = forr; return this; }
   // allt som ritas i fn hamnar flyttat, vridet och skalat
   vid(x, y, z, fn, rx = 0, ry = 0, rz = 0, s = 1) {
     const forr = this.m; this.m = forr.clone().multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s)));
@@ -24,6 +26,7 @@ export class Form {
   yta(farg, ...h) {                                   // månghörning med hörnen moturs
     const k = rgb(farg), l = 1 + skiftning() * this.lek, r = k.r * l, g = k.g * l, b = k.b * l;
     const q = h.map((a) => v.set(a[0], a[1], a[2]).applyMatrix4(this.m).toArray());
+    if (this.ton) { const t = q.map(this.ton); for (let i = 1; i < q.length - 1; i++) { this.p.push(...q[0], ...q[i], ...q[i + 1]); for (const n of [0, i, i + 1]) this.c.push(r * t[n], g * t[n], b * t[n]); } return this; }
     for (let i = 1; i < q.length - 1; i++) { this.p.push(...q[0], ...q[i], ...q[i + 1]); this.c.push(r, g, b, r, g, b, r, g, b); }
     return this;
   }

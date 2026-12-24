@@ -28,7 +28,7 @@ export class Luftvy {
     this.dimma = s.fog = new T.Fog(H.c, 90, 320); this.ljus = L.belys(s, H, 30);
     s.add(L.terrang(b), L.fjarran(b, H)); this.sol = L.solen(b, H); s.add(this.sol); this.moln = L.moln(b, H); s.add(this.moln);
     const hav = b.omr === 'coast' || (b.omr === 'lake' && b.typ === 'boat'), LA = L.LAND[b.omr], vf = blanda(LA.v, H.a, H.natt ? 0.55 : 0.12); this.vatten = [];
-    if (hav) this.vatten.push(L.vatten(b, b.fran - 60, b.till + 60, 26, -88, vf)); else if (b.sjo) this.vatten.push(L.vatten(b, b.sjo.x - b.sjo.r - 3, b.sjo.x + b.sjo.r + 3, 26, -40, vf)); this.vatten.forEach((v) => s.add(v));
+    if (hav) this.vatten.push(L.vatten(b, b.fran - 60, b.till + 60, 42, -88, vf)); else if (b.sjo) this.vatten.push(L.vatten(b, b.sjo.x - b.sjo.r - 3, b.sjo.x + b.sjo.r + 3, 42, -40, vf)); this.vatten.forEach((v) => s.add(v));
     this.smul = new Smul(s); this.basen(); this.malen(); this.faror(); this.vadret();
     this.helin = helikopter(u.heli, { lack: u.lack, hjalmar: u.hjalm, krok: u.krok }); this.kropp = led(0, 0, 0, this.helin); s.add(this.kropp); this.vajern();
     if (H.natt) { this.lampa = new T.PointLight('#ffe2a0', 260, 34, 1.6); s.add(this.lampa); const k = new T.Mesh(new T.ConeGeometry(5.5, 17, 14, 1, true).translate(0, -8.5, 0), new T.MeshBasicMaterial({ color: '#ffe9ae', transparent: true, opacity: 0.1, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); this.stral = led(1.4, -0.6, 0, k); this.kropp.add(this.stral); }

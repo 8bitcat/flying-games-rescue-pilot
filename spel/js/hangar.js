@@ -28,7 +28,8 @@ const grund = (q) => (q.upp < -0.42 ? q.F.m : q.upp < -0.12 ? q.F.r : q.F.k);
 export const HJALMFARG = { orange: ['#e2703a', '#fff3df'], blue: ['#3f7fb0', '#fff3df'], green: ['#5f8a5a', '#f2b632'], checker: ['#f7f3ea', '#2b2f45'], star: ['#2b2f45', '#f4d98a'], red: ['#d9333b', '#fff3df'] };
 export function hjalm(f, x, y, z, r, namn = 'orange') {
   const [a, b] = HJALMFARG[namn] || HJALMFARG.orange;
-  f.boll(x, y, z, r, r, r, (u, w, v) => (namn === 'checker' ? ((Math.floor((u + 2) * 2.2) + Math.floor((v + 2) * 2.2)) % 2 ? a : b) : Math.abs(v) < 0.28 && w > 0 ? b : a), 8, 5);
+  f.lada(x + r * 0.02, y - r * 0.2, z + r * 0.98, r * 0.34, r * 0.34, r * 0.1, '#3a3d4c').lada(x + r * 0.02, y - r * 0.2, z - r * 0.98, r * 0.34, r * 0.34, r * 0.1, '#3a3d4c');
+  f.boll(x, y, z, r, r, r, (u, w, v) => (namn === 'checker' ? ((Math.floor((u + 2) * 2.2) + Math.floor((v + 2) * 2.2)) % 2 ? a : b) : Math.abs(v) < 0.28 && w > 0 ? b : w < -0.1 ? blanda(a, '#2b2f45', 0.18) : a), 9, 6);
 }
 
 // Skrovens snitt [x, y, ry, rz], var glaset börjar och vad som sitter utanpå
@@ -42,8 +43,8 @@ const TYPER = {
   walrus: { kropp: [[2.6, -0.55, 0.3, 0.4], [2.15, -0.35, 0.85, 0.85], [1.2, 0, 1.28, 1.22], [-0.8, 0.08, 1.34, 1.28], [-1.9, 0.25, 1, 0.95], [-2.6, 0.5, 0.5, 0.5]], glas: 1.0, rotor: 4.9, blad: 5, stjart: 5.3, flott: 1, betar: 1 },
   titan: { kropp: [[3.1, -0.5, 0.35, 0.5], [2.7, -0.25, 0.9, 0.9], [1.9, 0.05, 1.18, 1.1], [-1.6, 0.1, 1.2, 1.1], [-2.7, 0.35, 0.95, 0.85], [-3.3, 0.7, 0.5, 0.5]], glas: 1.75, rotor: 3.9, blad: 3, hjul: 2, tandem: 1 },
 };
-const rotorblad = (r, n, f1, f2) => rita((f) => { f.ror(0, -0.05, 0, 0.26, 0.2, 0.22, 6, '#3a3d4c'); for (let i = 0; i < n; i++) f.vid(0, 0.08, 0, () => f.lada(r / 2 + 0.1, 0, 0, r - 0.2, 0.05, 0.3, f1).lada(r - 0.32, 0.005, 0, 0.5, 0.055, 0.31, f2), 0, i / n * TAU, 0); }, MATT);
-const suddig = (r, farg) => { const g = new T.CircleGeometry(r, 28); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: farg, transparent: true, opacity: 0.15, side: T.DoubleSide, depthWrite: false })); m.visible = false; return m; };
+const rotorblad = (r, n, f1, f2) => rita((f) => { f.ror(0, -0.05, 0, 0.27, 0.22, 0.2, 8, '#3a3d4c').ror(0, 0.15, 0, 0.17, 0.05, 0.14, 8, '#c9ccd4'); for (let i = 0; i < n; i++) f.vid(0, 0.08, 0, () => { f.lada(0.42, -0.02, 0, 0.6, 0.09, 0.16, '#6d6f7c').lada(0.62, -0.035, 0, 0.16, 0.12, 0.24, '#3a3d4c'); const b = 0.17, y = 0.05, k = r - 0.95; f.yta(blanda(f1, '#ffffff', 0.12), [0.62, y, b * 0.6], [k, y, b], [k, y, -b], [0.62, y, -b * 0.6]).yta(blanda(f1, '#2b2f45', 0.25), [0.62, 0, -b * 0.6], [k, 0, -b], [k, 0, b], [0.62, 0, b * 0.6]).yta(f1, [0.62, 0, b * 0.6], [k, 0, b], [k, y, b], [0.62, y, b * 0.6]).yta(f1, [k, 0, -b], [0.62, 0, -b * 0.6], [0.62, y, -b * 0.6], [k, y, -b]); for (let j = 0; j < 3; j++) f.lada(k + 0.16 + j * 0.31, 0, 0, 0.32, 0.052, j === 2 ? 0.28 : 0.34, j % 2 ? f1 : f2); }, 0, i / n * TAU, 0); }, MATT);
+const suddig = (r, farg) => { const g = new T.CircleGeometry(r, 32); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: farg, transparent: true, opacity: 0.15, side: T.DoubleSide, depthWrite: false })); m.visible = false; return m; };
 
 export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange', krok = 'stal', pilot = true } = {}) {
   const S0 = TYPER[sort], S = { ...S0, kropp: S0.kropp.flatMap((q, i, l) => (i < l.length - 1 ? [q, q.map((v, j) => (v + l[i + 1][j]) / 2 + (j > 1 ? Math.min(0.04, v * 0.05) : 0))] : [q])) }, F = LACKFARG[lack] || EGNA[sort], monster = MONSTER[F.p] || grund, g = new T.Group(), n = 12;
@@ -51,12 +52,14 @@ export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange'
   const ruta = (x, u) => x > S.glas && Math.sin(u * TAU) > -0.18;
   kaross.skrov(S.kropp, n, (x, u, i, j) => (ruta(x, u) ? null : farg(x, u, i, j)));
   glas.skrov(S.kropp, n, (x, u) => (ruta(x, u) ? '#ffffff' : null));
+  // hur långt ut sidan går vid (x, y): allt som sitter på kroppen följer skrovet
+  const ut = (x, y) => { const K = S.kropp; let a = K[0], b = K.at(-1); for (let i = 0; i < K.length - 1; i++) if (x <= K[i][0] && x >= K[i + 1][0]) { a = K[i]; b = K[i + 1]; } const t = a[0] === b[0] ? 0 : Math.max(0, Math.min(1, (a[0] - x) / (a[0] - b[0]))), m = a.map((v, i) => v + (b[i] - v) * t), q = Math.min(0.98, Math.abs(y - m[1]) / m[2]) ** (1 / 0.85); return Math.sqrt(1 - q * q) ** 0.85 * m[3]; };
   // spröjsarna runt glaset, golvet och stolen
   const nos = S.kropp.find((q) => q[0] < S.glas + 0.9) || S.kropp[2];
   kaross.lada(S.glas + 0.1, nos[1] - 0.55, 0, 1.5, 0.12, 1.3, F.d).lada(S.glas - 0.35, nos[1] - 0.45, 0, 0.16, 1.15, 1.2, blanda(F.d, '#2b2f45', 0.4));
   // dörröppningen och strecket ovanför
   const dx = S.tandem ? -0.4 : -0.35, bred = S.tandem ? 1.9 : sort === 'walrus' ? 1.5 : 1.05, sz = S.kropp.reduce((a, q) => Math.max(a, q[3]), 0);
-  kaross.lada(dx, -0.52, sz - 0.1, bred + 0.16, 1.12, 0.2, F.d).lada(dx, -0.44, sz - 0.02, bred, 0.96, 0.14, '#2a2636').lada(dx, -0.6, sz + 0.08, bred + 0.2, 0.09, 0.3, '#d8d2c2');
+  kaross.lada(dx, -0.52, sz - 0.1, bred + 0.16, 1.12, 0.2, F.d).lada(dx, -0.44, sz - 0.02, bred, 0.96, 0.14, '#2a2636').lada(dx, -0.6, sz + 0.08, bred + 0.2, 0.09, 0.3, '#d8d2c2').lada(dx, 0.58, sz + 0.02, bred + 0.5, 0.07, 0.12, '#c9ccd4').lada(dx - bred / 2 - 0.1, -0.5, sz + 0.07, 0.1, 1.08, 0.08, blanda(F.d, '#ffffff', 0.18)).lada(dx + bred / 2 + 0.1, -0.5, sz + 0.07, 0.1, 1.08, 0.08, blanda(F.d, '#ffffff', 0.18)).lada(dx + bred * 0.3, -0.42, sz + 0.05, 0.34, 0.42, 0.04, '#6d4630').lada(dx + bred * 0.3, -0.06, sz + 0.05, 0.3, 0.34, 0.04, '#8a5a3c').lada(dx - bred * 0.28, -0.12, sz + 0.05, 0.2, 0.2, 0.04, '#fff6e2').lada(dx - bred * 0.28, -0.05, sz + 0.06, 0.12, 0.06, 0.04, '#d9533b').lada(dx, -0.72, sz + 0.02, bred * 0.8, 0.07, 0.2, '#6d6f7c');
   if (!S.tandem) {
     const [bx, by] = [S.kropp.at(-1)[0], S.kropp.at(-1)[1]], L = S.stjart;
     kaross.skrov([[-L, by + 0.34, 0.13, 0.12], [-L + 0.9, by + 0.24, 0.2, 0.17], [bx + 0.1, by, S.kropp.at(-1)[2] * 0.98, S.kropp.at(-1)[3] * 0.98]], 8, (x, u) => (x < -L + 1.4 && x > -L + 0.7 ? F.r : Math.sin(u * TAU) < -0.4 && !F.p ? F.m : F.k));
@@ -64,17 +67,23 @@ export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange'
     kaross.lada(-L + 0.75, by + 0.18, 0, 0.42, 0.08, 1.5, F.r);
     if (S.ring) kaross.vid(-L - 0.15, by + 0.35, 0, () => { for (let i = 0; i < 10; i++) kaross.vid(0, 0, 0, () => kaross.lada(0, 0.5, 0, 0.36, 0.14, 0.26, i % 2 ? F.r : F.k), 0, 0, i / 10 * TAU); });
   }
+  // runda fönster bakom dörren, lysrand, hjärtemärke, nosljus, antenn och lanternor
+  const S1 = S.kropp.at(-1)[0], bak = S.tandem ? [-1.75, -2.25, 1.05] : [dx - bred / 2 - 0.34]; for (const x of bak) for (const s of [-1, 1]) { const y = S.tandem ? 0.2 : 0.22, z = ut(x, y) - 0.03; if (z > 0.3) kaross.vid(x, y, s * z, () => kaross.ror(0, 0, 0, 0.23, 0.22, 0.07, 9, F.d).ror(0, 0.02, 0, 0.16, 0.16, 0.07, 9, '#9ad4e0').lada(-0.04, 0.085, 0.04, 0.05, 0.02, 0.16, '#e6f7fb'), s * Math.PI / 2 - s * 0.12); }
+  for (const s of [-1, 1]) { const x = S.glas + 0.42, y = nos[1] - 0.52; kaross.vid(x, y, s * (ut(x, y) + 0.015), () => kaross.skiva([[0, -0.5], [0.46, -0.02], [0.5, 0.22], [0.36, 0.42], [0.16, 0.42], [0, 0.26], [-0.16, 0.42], [-0.36, 0.42], [-0.5, 0.22], [-0.46, -0.02]], 0.05, F.r === '#d9533b' ? '#fff6e2' : F.d), s * -0.45, 0, 0, 0.3); }
+  { const q = S.kropp[1], x = q[0] - 0.1; kaross.vid(x, q[1] - q[2] * 0.82, 0, () => kaross.ror(0, 0, 0, 0.17, 0.2, 0.16, 8, '#6d6f7c', '#fff2b8'), 0, 0, -Math.PI / 2 - 0.35); }
+  kaross.lada(S1 + 0.75, S.kropp.at(-2)[1] + S.kropp.at(-2)[2] - 0.06, 0, 0.2, 0.12, 0.2, '#3a3d4c').vid(S1 + 0.75, S.kropp.at(-2)[1] + S.kropp.at(-2)[2], 0, () => kaross.lada(0, 0, 0, 0.035, 0.62, 0.035, '#3a3d4c'), 0, 0, 0.5);
+  if (!S.tandem) { const y0 = S.kropp.at(-1)[1], L = S.stjart; kaross.boll(-L - 0.42, y0 + 1.42 * (S.fena || 1), 0, 0.09, 0.1, 0.09, '#ff5a46', 6, 4); for (const s of [-1, 1]) kaross.lada(-L + 0.75, y0 + 0.02, s * 0.76, 0.46, 0.34, 0.07, F.k).boll(-L + 0.75, y0 + 0.4, s * 0.76, 0.07, 0.07, 0.07, s > 0 ? '#7fe08a' : '#ff5a46', 5, 4); }
   // motorn och masten
   const topp = (x) => { let a = S.kropp[0]; for (const q of S.kropp) { if (q[0] < x) return a[1] + a[2] + (q[1] + q[2] - a[1] - a[2]) * (a[0] - x) / (a[0] - q[0]); a = q; } return a[1] + a[2]; };
   const master = S.tandem ? [2.15, -2.35] : [-0.1];
   for (const x of master) {
     const y = topp(x); if (S.tandem && x < 0) kaross.skiva([[x - 0.9, y - 0.5], [x + 0.9, y - 0.4], [x + 0.35, y + 1.05], [x - 0.6, y + 1.05]], 0.8, F.k, F.r);
-    const lyft = S.tandem && x < 0 ? 0.95 : -0.08; kaross.lada(x - (S.tandem ? 0 : 0.35), y + lyft, 0, S.tandem ? 0.9 : 1.7, 0.36, 0.86, F.d, 0.78).ror(x, y + lyft + 0.3, 0, 0.13, 0.1, 0.34, 6, '#6d6f7c');
-    if (!S.tandem) kaross.vid(x - 1.2, y + 0.1, 0.24, () => kaross.ror(0, 0, 0, 0.13, 0.16, 0.36, 6, '#6d6f7c', '#2a2636'), 0, 0, Math.PI / 2 + 0.4);
+    const lyft = S.tandem && x < 0 ? 0.95 : -0.08; kaross.lada(x - (S.tandem ? 0 : 0.35), y + lyft, 0, S.tandem ? 0.9 : 1.75, 0.34, 0.9, F.d, 0.8, blanda(F.d, '#ffffff', 0.14)); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) kaross.lada(x - (S.tandem ? 0 : 0.35) - 0.28 + i * 0.24, y + lyft + 0.08, s * 0.4, 0.14, 0.17, 0.07, '#2a2636'); if (!S.tandem) kaross.lada(x + 0.46, y + lyft + 0.05, 0, 0.12, 0.2, 0.55, '#2a2636'); kaross.ror(x, y + lyft + 0.3, 0, 0.13, 0.1, 0.34, 6, '#6d6f7c');
+    if (!S.tandem) kaross.vid(x - 1.2, y + 0.1, 0.24, () => kaross.ror(0, 0, 0, 0.13, 0.17, 0.4, 8, '#8a8c98', '#2a2636').ror(0, 0.28, 0, 0.175, 0.18, 0.05, 8, '#c9ccd4', '#2a2636'), 0, 0, Math.PI / 2 + 0.4);
   }
   // under: medar, flottörer eller hjul
   const M = -1.5, br = 0.92; for (const z of [-br, br]) {
-    if (S.medar) { kaross.lada(0.05, M, z, 3, 0.11, 0.14, '#4a4c5a').vid(1.62, M + 0.02, z, () => kaross.lada(0.12, 0, 0, 0.5, 0.11, 0.14, '#4a4c5a'), 0, 0, 0.6); for (const x of [-0.8, 0.9]) kaross.vid(x, M + 0.05, z, () => kaross.lada(0, 0, 0, 0.1, 0.85, 0.1, '#6d6f7c'), z > 0 ? -0.45 : 0.45); }
+    if (S.medar) { kaross.lada(0.05, M, z, 3, 0.11, 0.15, '#4a4c5a').vid(1.53, M + 0.02, z, () => kaross.lada(0.12, 0, 0, 0.36, 0.11, 0.15, '#4a4c5a'), 0, 0, 0.42).vid(1.82, M + 0.15, z, () => kaross.lada(0.12, 0, 0, 0.32, 0.11, 0.15, F.r), 0, 0, 0.95).lada(-1.42, M - 0.01, z, 0.24, 0.13, 0.17, F.r).lada(0.05, M + 0.1, z, 0.9, 0.05, 0.24, '#8a8c98'); for (const x of [-0.8, 0.9]) kaross.vid(x, M + 0.05, z, () => kaross.lada(0, 0, 0, 0.1, 0.85, 0.1, '#6d6f7c'), z > 0 ? -0.45 : 0.45); }
     if (S.flott) { kaross.vid(0, M + 0.3, z * 1.1, () => kaross.skrov([[-1.9, 0.05, 0.12, 0.1], [-1.5, 0, 0.3, 0.27], [1.2, 0, 0.32, 0.29], [1.9, 0.1, 0.12, 0.1]], 7, (x, u) => (Math.sin(u * TAU) > 0.2 ? '#f7efdc' : F.r))); for (const x of [-0.8, 0.8]) kaross.lada(x, M + 0.5, z, 0.1, 0.4, 0.1, '#6d6f7c'); }
     if (S.hjul) for (const x of S.hjul === 2 ? [-2.1, 2.1] : [-1.1, 1.4]) { kaross.vid(x, M + 0.27, z * 0.9, () => kaross.ror(0, -0.1, 0, 0.27, 0.27, 0.2, 9, '#2f303c', '#d8d2c2'), Math.PI / 2).lada(x, M + 0.3, z * 0.78, 0.1, 0.55, 0.1, '#6d6f7c'); }
   }
@@ -83,10 +92,11 @@ export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange'
   if (S.betar) for (const z of [-0.42, 0.42]) kaross.ror(2.25, -1.42, z, 0.02, 0.11, 0.6, 6, '#fff6e2');
   if (S.ogon) for (const z of [-0.62, 0.62]) kaross.vid(1.95, -0.45, z, () => kaross.ror(0, 0, 0, 0.32, 0.4, 0.22, 9, F.r, '#fff2b8').ror(0, 0.2, 0, 0.14, 0.14, 0.05, 7, '#f7c948'), 0, 0, -Math.PI / 2);
   // vinschen: en liten arm med trumma under dörren
-  kaross.lada(0, -1.36, 0, 0.7, 0.3, 0.5, '#5a5c6a').vid(0, -1.28, -0.35, () => kaross.ror(0, 0, 0, 0.2, 0.2, 0.7, 8, krok === 'gold' ? '#f4c542' : '#d9533b', '#8a8c98'), Math.PI / 2);
-  if (pilot) kaross.lada(S.glas + 0.25, nos[1] - 0.45, 0, 0.42, 0.56, 0.62, '#4c86a8', 0.8);
+  kaross.lada(0, -1.36, 0, 0.7, 0.3, 0.5, '#5a5c6a').lada(0, -1.4, 0, 0.8, 0.07, 0.6, '#f2b632').vid(0, -1.28, -0.35, () => kaross.ror(0, 0, 0, 0.27, 0.27, 0.08, 10, '#8a8c98', '#c9ccd4').ror(0, 0.08, 0, 0.19, 0.19, 0.54, 9, krok === 'gold' ? '#f4c542' : '#d9533b').ror(0, 0.62, 0, 0.27, 0.27, 0.08, 10, '#8a8c98', '#c9ccd4'), Math.PI / 2);
+  if (pilot) { const x = S.glas + 0.25, y = nos[1] - 0.45; kaross.lada(x, y, 0, 0.42, 0.56, 0.64, '#4c86a8', 0.82).lada(x + 0.2, y + 0.06, 0, 0.06, 0.48, 0.12, '#fff6e2').lada(x + 0.2, y + 0.3, 0.2, 0.05, 0.1, 0.12, '#f2b632'); for (const s of [-1, 1]) kaross.vid(x + 0.1, y + 0.42, s * 0.3, () => kaross.lada(0.22, -0.07, 0, 0.5, 0.14, 0.15, '#3f7690').boll(0.5, 0, 0, 0.09, 0.09, 0.09, '#f0bd92', 6, 4), 0, 0, -0.5); }
+  { const x = S.glas + 0.95, y = nos[1] - 0.45; kaross.vid(x, y, 0, () => kaross.lada(0, 0, 0, 0.26, 0.42, 1, '#3a3d4c').lada(-0.13, 0.2, 0.25, 0.04, 0.13, 0.2, '#7fe0c0').lada(-0.13, 0.2, -0.05, 0.04, 0.13, 0.2, '#ffd76a'), 0, 0, 0.25); }
   g.add(kaross.del(DUBBEL));
-  if (pilot) { const p = rita((f) => { f.boll(0, 0, 0, 0.3, 0.31, 0.3, '#f0bd92', 8, 5); hjalm(f, -0.05, 0.08, 0, 0.36, hjalmar); f.lada(0.27, -0.06, 0.12, 0.05, 0.1, 0.09, '#2a2636').lada(0.27, -0.06, -0.12, 0.05, 0.1, 0.09, '#2a2636'); }); p.position.set(S.glas + 0.32, nos[1] + 0.34, 0.02); g.add(p); g.userData.pilot = p; }
+  if (pilot) { const p = rita((f) => { f.boll(0, 0, 0, 0.3, 0.31, 0.3, '#f0bd92', 10, 7); f.vid(0, 0, 0, () => hjalm(f, 0, 0.08, 0.05, 0.36, hjalmar), 0, -Math.PI / 2, 0); f.lada(0.28, 0.06, 0, 0.1, 0.15, 0.42, '#2a2636').lada(0.32, 0.075, 0, 0.05, 0.11, 0.34, '#5f8fa8').lada(0.33, 0.13, 0.08, 0.05, 0.04, 0.1, '#e6f7fb').lada(0.29, -0.06, 0, 0.07, 0.08, 0.08, '#e0a47c').lada(0.27, -0.17, 0, 0.05, 0.04, 0.14, '#8a4a3c').vid(0.18, -0.16, 0.26, () => f.lada(0.08, 0, 0, 0.22, 0.035, 0.035, '#3a3d4c'), 0, 0.5, 0); }); p.position.set(S.glas + 0.32, nos[1] + 0.34, 0.02); g.add(p); g.userData.pilot = p; }
   const gl = glas.del(GLAS, false); gl.renderOrder = 2; g.add(gl);
   const rotorer = master.map((x, i) => { const y = topp(x) + (S.tandem && x < 0 ? 1.45 : 0.5), a = led(x, y, 0, rotorblad(S.rotor, S.blad, F.d === '#2d2733' ? '#efe6d2' : F.r === '#fff3df' ? '#3a3d4c' : F.r, '#fff6e2')), s = suddig(S.rotor, '#fff6e2'); s.position.set(x, y + 0.1, 0); g.add(a, s); return { a, s, hall: i % 2 ? -1 : 1 }; });
   let stj = null; if (!S.tandem) { const by = S.kropp.at(-1)[1]; stj = led(-S.stjart - 0.15, by + 0.36, S.ring ? 0 : 0.24, rita((f) => { for (let i = 0; i < 4; i++) f.vid(0, 0, 0, () => f.lada(0, 0, 0, 0.12, S.ring ? 0.42 : 0.72, 0.04, '#f7efdc'), 0, 0, i * TAU / 4); })); g.add(stj); }
