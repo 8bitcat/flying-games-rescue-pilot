@@ -5,8 +5,8 @@ import { FRAGA, tillagg, stat, stat8 } from './mobil.js';
 export const VAROR = {
   pilot: { usd: '$0.99', sek: 12, en: true, marken: 60 },
   crew: { usd: '$4.99', sek: 59, en: true },
-  paint: { usd: '$3.99', sek: 39, en: true },
-  airbase: { usd: '$19.99', sek: 239, en: true, marken: 800 },
+  paint: { usd: '$3.99', sek: 49, en: true },
+  airbase: { usd: '$19.99', sek: 249, en: true, marken: 800 },
   pouch: { usd: '$2.99', sek: 29, marken: 150 },
   chest: { usd: '$7.99', sek: 89, marken: 500 },
 };
@@ -16,6 +16,8 @@ export const koppla = (o) => { K = { ...K, ...o }; };
 export const prisFor = (k) => pris[k] || VAROR[k].usd;
 const belopp = (s) => { const m = String(s).replace(/[^\d.,]/g, '').match(/^(.*?)(?:[.,](\d{2}))?$/); return +(m[1].replace(/[.,]/g, '') + '.' + (m[2] || 0)); };
 export const merAn = () => { const v = (x) => VAROR[x].marken / belopp(prisFor(x)); return Math.floor((v('chest') / v('pouch') - 1) * 100) || 0; };
+// vad n märken motsvarar i riktiga pengar, räknat på Märkesväskan och skrivet som App Store skriver priset
+export function iPengar(n) { const p = prisFor('pouch'), m = p.match(/\d[\d.,\s]*\d|\d/); if (!m) return ''; const hel = !/[.,]\d{2}$/.test(m[0]), v = belopp(p) / VAROR.pouch.marken * n; return '≈ ' + p.replace(m[0], hel ? String(Math.max(1, Math.round(v))) : Math.max(0.01, v).toFixed(2).replace('.', m[0].at(-3))); }
 export const kopFinns = () => !!np() || prov;
 function ta(tx) {
   const id = String(tx?.productIdentifier || ''), k = id.startsWith(PRE) ? id.slice(PRE.length) : '', nr = String(tx?.transactionId || tx?.id || '');

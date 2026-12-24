@@ -4,7 +4,7 @@ import { t, tal } from './text.js';
 import { ikon } from './ikon.js';
 import { ark, port, marken, nar, radio, regn, oppet, sparra, $ } from './skal.js';
 import { stat, stat8 } from './mobil.js';
-import { kop, koppla, prisFor, merAn } from './shop.js';
+import { kop, koppla, prisFor, merAn, iPengar } from './shop.js';
 import * as Ljud from './ljud.js';
 import { G } from './spelet.js';
 const TIM = 36e5;
@@ -28,7 +28,7 @@ export const erbjudandeKort = (k) => `<div class="kort vald" data-sku="${k}" sty
 export function butiken(plats = 'hem') {
   platsNu = plats; stat8('butik', plats);
   const inne = () => {
-    const { bas } = G, { S } = bas, e = erbjudande(), vaxel = `<button class="ruta" style="min-height:112px;justify-content:space-between" data-g="vaxla:butik"><b>${t('vaxla')}</b>${ikon('mynt', 34)}<b>${tal(bas.vaxelMynt())}</b><span class="tyg liten ljus" style="padding:6px 8px 8px;width:100%">${marken(B.VAXEL.marken, 17)}</span></button>`;
+    const { bas } = G, { S } = bas, e = erbjudande(), vaxel = `<button class="ruta" style="min-height:112px;justify-content:space-between" data-g="vaxla:butik"><b>${t('vaxla')}</b>${ikon('mynt', 34)}<b>${tal(bas.vaxelMynt())}</b><span class="tyg liten ljus" style="padding:6px 8px 8px;width:100%">${marken(B.VAXEL.marken, 17)}${S.pass < B.ERBJUDANDE.butikFranPass ? '' : `<i class="varde">${iPengar(B.VAXEL.marken)}</i>`}</span></button>`;
     if (S.pass < B.ERBJUDANDE.butikFranPass) return { titel: t('butik'), farg: 'gul', html: `<p class="sag" style="margin-bottom:12px">${t('butikGratis')}</p><div class="tva">${vaxel}<button class="ruta" style="min-height:112px;justify-content:space-between" data-g="hflikOppna:lack"><b>${t('utseende')}</b>${ikon('penslar', 40)}<span class="tyg liten" style="width:100%">${t('visa')}</span></button></div>` };
     const smal = (k) => `<div class="ruta" data-sku="${k}" style="padding:8px 7px 9px"><div style="height:58px;display:grid;place-items:center">${bilden(k).replace('<img', '<img style="width:auto;height:58px"')}</div><b style="font-size:15px;line-height:1.05">${t('k.' + k)}</b><span style="flex:1">${t(`k.${k}.om`)}</span>${knapp(k).replace('class="tyg liten', 'style="width:100%" class="tyg liten')}</div>`;
     const markena = (k) => `<div class="ruta" data-sku="${k}" style="min-height:112px;justify-content:space-between"><b>${t('k.' + k)}</b>${bilden(k)}<b>${tal(B.KOPEN[k].marken)}${k === 'chest' && merAn() > 0 ? `<em style="font-style:normal;color:var(--gron2);font-size:12px">+${merAn()} %</em>` : ''}</b><button class="tyg liten gul" style="padding:6px 8px 8px;width:100%" data-g="kopa:${k}">${prisFor(k)}</button></div>`;

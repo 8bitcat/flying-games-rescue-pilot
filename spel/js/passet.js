@@ -65,7 +65,7 @@ const tang = {}; addEventListener('keydown', (e) => { if (!F || e.repeat) return
 // ---- bild för bild ----
 export function steg(dt) {
   const { f, vy } = F; if (!F.paus && !F.fryst) {
-    if (tang.ArrowLeft || tang.ArrowRight) f.sid = klamp(f.sid + (tang.ArrowRight ? 4 : -4) * dt, -1, 1); else if (F.id == null && !F.pilot) f.sid *= Math.exp(-dt * (f.vinschar() ? 3.4 : f.hall ? 0 : 0.75));
+    if (tang.ArrowLeft || tang.ArrowRight) f.sid = klamp(f.sid + (tang.ArrowRight ? 4 : -4) * dt, -1, 1); else if (F.id == null && !F.pilot && !f.hall) { const v = f.vinschar(), vila = klamp(-f.vinden() * (v ? 1.1 : 0.8) / f.e.fart * 0.85, -1, 1); f.sid = vila + (f.sid - vila) * Math.exp(-dt * (v ? 3.4 : 0.75)); }          // ingen tumme: håll nästan emot vinden
     F.rest += dt; while (F.rest > 1 / 60 && !f.klar) { F.rest -= 1 / 60; F.pilot?.(f); f.steg(1 / 60); } if (f.klar) F.rest = 0;
   }
   if (!F.paus) vy.steg(F.fryst ? dt * 0.35 : dt); if (!F.paus && !f.klar) visa(); laten(); if (f.klar && !F.ruta && (F.klarT += dt) > (f.klar.ok ? 1.5 : 1.9)) { F.ruta = true; resultatet(); }

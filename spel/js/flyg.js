@@ -81,7 +81,7 @@ export class Flygning {
     const { e, b } = this, tung = this.last?.vem === 'crate' ? 0.8 : 1, haller = this.vinschar(), under = this.y - FOT - this.markY(this.x);
     const mv = this.sid * e.fart * tung * (haller ? 0.5 : 1) + vind * (haller ? 0.55 : 0.8);
     let ms;
-    if (haller) { if (this.hall && this.hojdVal < TAK - 4) this.hojdVal += 2.4 * dt; ms = klamp((this.hojdVal - this.y) * 2.5, -4, 4); }      // vinschen ute: helikoptern håller höjden själv
+    if (haller) { if (this.hall && this.hojdVal < TAK - 4) this.hojdVal += 2.4 * Math.max(0, 1 - Math.abs(this.sid) * 2) * dt; ms = klamp((this.hojdVal - this.y) * 2.5, -4, 4); }      // vinschen ute: helikoptern håller höjden själv
     else ms = this.hall ? e.lyft * tung : under < 6 ? -Math.max(4.1, 6.4 * under / 6) : -6.4;                                               // luftkudden nära marken
     if (this.y > TAK - 6 && ms > 0) ms *= Math.max(0, (TAK - this.y) / 6);
     this.vx += klamp(mv - this.vx, -24 * dt, 24 * dt); this.vy += klamp((ms - this.vy) * 3.2, -26, 26) * dt;
