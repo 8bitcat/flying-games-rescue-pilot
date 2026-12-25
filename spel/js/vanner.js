@@ -56,7 +56,7 @@ async function anrop(metod, vag, body) {
 }
 
 function sparaLista(j) {
-  const l = { kod: j.kod || vanner.kod(), vanner: Array.isArray(j.vanner) ? j.vanner : [], t: Date.now() };
+  const l = { kod: j.kod || vanner.kod(), vanner: (Array.isArray(j.vanner) ? j.vanner : []).map((v) => ({ ...v, idag: typeof v.idag === 'number' ? v.idag : v.idag?.stjarnor || 0 })), t: Date.now() };
   skriv('vanner', JSON.stringify(l));
   return l;
 }
@@ -153,6 +153,9 @@ export const vanner = {
       return j.ok ? { ok: true } : { ok: false, fel: String(j.fel || 'dag') };
     } catch { return { ok: false, fel: 'nat' }; }
   },
+
+  // veckans långflygning: { v: veckonummer, n: räddade }. Servern behåller det bästa
+  async vecka(l) { if (!(l?.n > 0)) return { ok: false }; const j = await anrop('POST', '/vecka', { id: this.id(), v: l.v, n: l.n }); return { ok: !!j?.ok }; },
 
   delaLank() { const k = this.kod(); return k ? `${SERVER}/v/${k}` : null; },
   kodUrLank(text) {

@@ -6,7 +6,7 @@ export const VAROR = {
   pilot: { usd: '$0.99', sek: 9, en: true, marken: 60 },
   crew: { usd: '$4.99', sek: 69, en: true },
   paint: { usd: '$3.99', sek: 49, en: true },
-  airbase: { usd: '$19.99', sek: 249, en: true, marken: 800 },
+  airbase: { usd: '$19.99', sek: 249, en: true, marken: 1200 },
   pouch: { usd: '$2.99', sek: 39, marken: 150 },
   chest: { usd: '$7.99', sek: 99, marken: 500 },
 };
@@ -18,6 +18,8 @@ const belopp = (s) => { const m = String(s).replace(/[^\d.,]/g, '').match(/^(.*?
 export const merAn = () => { const v = (x) => VAROR[x].marken / belopp(prisFor(x)); return Math.floor((v('chest') / v('pouch') - 1) * 100) || 0; };
 // vad n märken motsvarar i riktiga pengar, räknat på Märkesväskan och skrivet som App Store skriver priset
 export function iPengar(n) { const p = prisFor('pouch'), m = p.match(/\d[\d.,\s]*\d|\d/); if (!m) return ''; const hel = !/[.,]\d{2}$/.test(m[0]), v = belopp(p) / VAROR.pouch.marken * n; return '≈ ' + p.replace(m[0], hel ? String(Math.max(1, Math.round(v))) : Math.max(0.01, v).toFixed(2).replace('.', m[0].at(-3))); }
+// vad delarna i Whole air base kostar var för sig, skrivet som App Store skriver priset
+export function styckvis() { const p = prisFor('airbase'), m = p.match(/\d[\d.,\s]*\d|\d/); if (!m || ['crew', 'paint', 'chest'].some((k) => prisFor(k) === '…')) return ''; const hel = !/[.,]\d{2}$/.test(m[0]), v = belopp(prisFor('crew')) + belopp(prisFor('paint')) + belopp(prisFor('chest')) / VAROR.chest.marken * VAROR.airbase.marken; return '≈ ' + p.replace(m[0], hel ? String(Math.round(v)) : v.toFixed(2).replace('.', m[0].at(-3))); }
 export const kopFinns = () => !!np() || prov;
 function ta(tx) {
   const id = String(tx?.productIdentifier || ''), k = id.startsWith(PRE) ? id.slice(PRE.length) : '', nr = String(tx?.transactionId || tx?.id || '');

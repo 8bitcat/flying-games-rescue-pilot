@@ -1,5 +1,6 @@
 // Helikoptrarna: åtta skrov, alla lackeringar, rotorerna och vinschen. Nosen pekar mot +x.
 import { T, Form, rita, led, DUBBEL, GLAS, MATT, blanda, TAU } from './form.js';
+import { RORLIG, monstra, delRorlig, vrid } from './rorlig.js';
 
 // k = kaross, m = mage, r = rand, d = detaljer. Lacken utan k behåller helikopterns egna färger
 export const LACKFARG = {
@@ -10,6 +11,9 @@ export const LACKFARG = {
   bee: { k: '#f4bd2f', m: '#f4bd2f', r: '#2d2733', d: '#2d2733', p: 'randig' }, shark: { k: '#7a93a3', m: '#f7f3ea', r: '#d9533b', d: '#46596a', p: 'haj' }, aurora: { k: '#2c3b63', m: '#1f2a4d', r: '#74e0b5', d: '#1a2242', p: 'norrsken' },
   ladybug: { k: '#d43d35', m: '#2d2733', r: '#2d2733', d: '#2d2733', p: 'prickar' }, tiger: { k: '#ec8a34', m: '#fff1d6', r: '#33272a', d: '#33272a', p: 'tiger' }, panda: { k: '#f6f2ea', m: '#f6f2ea', r: '#2b2f3a', d: '#2b2f3a', p: 'panda' },
   candy: { k: '#f4a3b5', m: '#fff6ee', r: '#d8436a', d: '#c43a60', p: 'polka' }, leaf: { k: '#7fae5c', m: '#e7e3a8', r: '#4c7a43', d: '#3d5e40', p: 'blad' }, comic: { k: '#3fa3d8', m: '#ffd94a', r: '#e8443a', d: '#20304f', p: 'serie' }, retro: { k: '#ece0c4', m: '#d9843b', r: '#5b8f8a', d: '#8a5a34', p: 'retro' },
+  // rörliga mönster: skrovet målas i rorlig.js, resten i de här färgerna
+  barber: { k: '#d9533b', m: '#fff6e4', r: '#fff6e4', d: '#8f3227' }, ocean: { k: '#3f93be', m: '#f6efdc', r: '#8fdcf0', d: '#225486' }, rainbow: { k: '#f4efe4', m: '#fff6ee', r: '#8a5ac0', d: '#4a4c7a' }, lava: { k: '#342830', m: '#e25628', r: '#ffb347', d: '#241c22' }, galaxy: { k: '#1e1c48', m: '#7a4aa0', r: '#f4d98a', d: '#141232' },
+  fireflies: { k: '#26423a', m: '#385c46', r: '#ecff96', d: '#1a2e28' }, heartbeat: { k: '#b02c3a', m: '#ffbebe', r: '#fff6ee', d: '#701c28' }, disco: { k: '#d8dbe2', m: '#f4efe4', r: '#e8688a', d: '#4a4c5a' }, frost: { k: '#cfe6f2', m: '#ffffff', r: '#4c86a8', d: '#7fa8c4' },
 };
 const EGNA = {
   bumble: { k: '#f2b632', m: '#fbe9cb', r: '#d9533b', d: '#b7443a' }, wren: { k: '#5fa8a0', m: '#fbf3df', r: '#f2b632', d: '#35716e' }, otter: { k: '#a8714a', m: '#f3ddb8', r: '#4c86a8', d: '#6d4630' }, ibex: { k: '#8d8f98', m: '#f1e6d2', r: '#e2703a', d: '#565864' },
@@ -62,11 +66,15 @@ export const delform = (k, steg = 0, guld = false) => rita((f) => {
   else f.lada(0, -0.3, 0, 1, 0.6, 0.12, '#b7bcc8').lada(-0.38, -0.2, 0.08, 0.1, 0.1, 0.06, '#6d6f7c').lada(0.38, -0.2, 0.08, 0.1, 0.1, 0.06, '#6d6f7c').lada(-0.38, 0.12, 0.08, 0.1, 0.1, 0.06, '#6d6f7c').lada(0.38, 0.12, 0.08, 0.1, 0.1, 0.06, '#6d6f7c');
 });
 
-export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange', krok = 'stal', pilot = true, niva = {}, visaKrok = false } = {}) {
+// den lilla vimpeln på helikopterns stjärt, en present från en ovanlig gäst
+const SVANS = { gold: ['#f4c542', '#fff2b8', '#b8801c'], moon: ['#2f3a66', '#f4efe4', '#8fa0d8'], flake: ['#8fcbe4', '#ffffff', '#3f7fb0'] };
+export const svansen = (k) => rita((f) => { const [a, b, c] = SVANS[k]; f.lada(0, -0.1, 0, 0.06, 1.1, 0.06, '#fff6e2').skiva([[-0.03, 1], [-1.75, 0.62], [-0.03, 0.24]], 0.05, a, c); f.vid(-0.5, 0.62, 0, () => { if (k === 'gold') f.skiva([[-0.2, 0], [0.2, 0], [0.24, 0.22], [0.1, 0.1], [0, 0.25], [-0.1, 0.1], [-0.24, 0.22]], 0.1, b); else if (k === 'moon') f.boll(0, 0, 0, 0.2, 0.2, 0.06, b, 9, 4).boll(0.1, 0.06, 0, 0.16, 0.16, 0.08, a, 8, 4); else for (let i = 0; i < 3; i++) f.vid(0, 0, 0, () => f.lada(0, -0.22, 0, 0.07, 0.44, 0.1, b), 0, 0, i / 3 * Math.PI); }); });
+export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange', krok = 'stal', pilot = true, niva = {}, visaKrok = false, svans = null } = {}) {
   const S0 = TYPER[sort], S = { ...S0, kropp: S0.kropp.flatMap((q, i, l) => (i < l.length - 1 ? [q, q.map((v, j) => (v + l[i + 1][j]) / 2 + (j > 1 ? Math.min(0.04, v * 0.05) : 0))] : [q])) }, F = LACKFARG[lack] || EGNA[sort], monster = MONSTER[F.p] || grund, g = new T.Group(), n = 12;
   const kaross = new Form(0.06), glas = new Form(0), farg = (x, u, i, j) => monster({ x, upp: Math.sin(u * TAU), u, i, j, F });
   const ruta = (x, u) => x > S.glas && Math.sin(u * TAU) > -0.18;
-  kaross.skrov(S.kropp, n, (x, u, i, j) => (ruta(x, u) ? null : farg(x, u, i, j)));
+  const ry = S.kropp.reduce((a, q) => Math.max(a, q[2]), 0), mala = (fn) => (RORLIG[lack] ? monstra(kaross, lack, (h) => [h.reduce((a, q) => a + q[0], 0) / h.length, h.reduce((a, q) => a + q[1], 0) / h.length / ry], fn) : fn());
+  mala(() => kaross.skrov(S.kropp, n, (x, u, i, j) => (ruta(x, u) ? null : farg(x, u, i, j))));
   glas.skrov(S.kropp, n, (x, u) => (ruta(x, u) ? '#ffffff' : null));
   // hur långt ut sidan går vid (x, y): allt som sitter på kroppen följer skrovet
   const ut = (x, y) => { const K = S.kropp; let a = K[0], b = K.at(-1); for (let i = 0; i < K.length - 1; i++) if (x <= K[i][0] && x >= K[i + 1][0]) { a = K[i]; b = K[i + 1]; } const t = a[0] === b[0] ? 0 : Math.max(0, Math.min(1, (a[0] - x) / (a[0] - b[0]))), m = a.map((v, i) => v + (b[i] - v) * t), q = Math.min(0.98, Math.abs(y - m[1]) / m[2]) ** (1 / 0.85); return Math.sqrt(1 - q * q) ** 0.85 * m[3]; };
@@ -78,7 +86,7 @@ export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange'
   kaross.lada(dx, -0.52, sz - 0.1, bred + 0.16, 1.12, 0.2, F.d).lada(dx, -0.44, sz - 0.02, bred, 0.96, 0.14, '#2a2636').lada(dx, -0.6, sz + 0.08, bred + 0.2, 0.09, 0.3, '#d8d2c2').lada(dx, 0.58, sz + 0.02, bred + 0.5, 0.07, 0.12, '#c9ccd4').lada(dx - bred / 2 - 0.1, -0.5, sz + 0.07, 0.1, 1.08, 0.08, blanda(F.d, '#ffffff', 0.18)).lada(dx + bred / 2 + 0.1, -0.5, sz + 0.07, 0.1, 1.08, 0.08, blanda(F.d, '#ffffff', 0.18)).lada(dx + bred * 0.3, -0.42, sz + 0.05, 0.34, 0.42, 0.04, '#6d4630').lada(dx + bred * 0.3, -0.06, sz + 0.05, 0.3, 0.34, 0.04, '#8a5a3c').lada(dx - bred * 0.28, -0.12, sz + 0.05, 0.2, 0.2, 0.04, '#fff6e2').lada(dx - bred * 0.28, -0.05, sz + 0.06, 0.12, 0.06, 0.04, '#d9533b').lada(dx, -0.72, sz + 0.02, bred * 0.8, 0.07, 0.2, '#6d6f7c');
   if (!S.tandem) {
     const [bx, by] = [S.kropp.at(-1)[0], S.kropp.at(-1)[1]], L = S.stjart;
-    kaross.skrov([[-L, by + 0.34, 0.13, 0.12], [-L + 0.9, by + 0.24, 0.2, 0.17], [bx + 0.1, by, S.kropp.at(-1)[2] * 0.98, S.kropp.at(-1)[3] * 0.98]], 8, (x, u) => (x < -L + 1.4 && x > -L + 0.7 ? F.r : Math.sin(u * TAU) < -0.4 && !F.p ? F.m : F.k));
+    mala(() => kaross.skrov([[-L, by + 0.34, 0.13, 0.12], [-L + 0.9, by + 0.24, 0.2, 0.17], [bx + 0.1, by, S.kropp.at(-1)[2] * 0.98, S.kropp.at(-1)[3] * 0.98]], 8, (x, u) => (x < -L + 1.4 && x > -L + 0.7 ? F.r : Math.sin(u * TAU) < -0.4 && !F.p ? F.m : F.k)));
     const h = S.fena || 1; kaross.vid(-L + 0.15, by + 0.25, 0, () => kaross.skiva([[0.5, 0], [-0.15, 1.15 * h], [-0.6, 1.15 * h], [-0.35, 0]], 0.13, F.k, F.r).skiva([[0.3, 0.1], [-0.1, -0.55], [-0.4, -0.55], [-0.3, 0.1]], 0.11, F.r));
     kaross.lada(-L + 0.75, by + 0.18, 0, 0.42, 0.08, 1.5, F.r);
     if (S.ring) kaross.vid(-L - 0.15, by + 0.35, 0, () => { for (let i = 0; i < 10; i++) kaross.vid(0, 0, 0, () => kaross.lada(0, 0.5, 0, 0.36, 0.14, 0.26, i % 2 ? F.r : F.k), 0, 0, i / 10 * TAU); });
@@ -122,13 +130,14 @@ export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange'
   kaross.lada(0, -1.36, 0, 0.7, 0.3, 0.5, '#5a5c6a').lada(0, -1.4, 0, 0.8, 0.07, 0.6, '#f2b632').vid(0, -1.28, -0.35, () => kaross.ror(0, 0, 0, 0.27, 0.27, 0.08, 10, '#8a8c98', '#c9ccd4').ror(0, 0.08, 0, 0.19, 0.19, 0.54, 9, krok === 'gold' ? '#f4c542' : '#d9533b').ror(0, 0.62, 0, 0.27, 0.27, 0.08, 10, '#8a8c98', '#c9ccd4'), Math.PI / 2);
   if (pilot) { const x = S.glas + 0.25, y = nos[1] - 0.45; kaross.lada(x, y, 0, 0.42, 0.56, 0.64, '#4c86a8', 0.82).lada(x + 0.2, y + 0.06, 0, 0.06, 0.48, 0.12, '#fff6e2').lada(x + 0.2, y + 0.3, 0.2, 0.05, 0.1, 0.12, '#f2b632'); for (const s of [-1, 1]) kaross.vid(x + 0.1, y + 0.42, s * 0.3, () => kaross.lada(0.22, -0.07, 0, 0.5, 0.14, 0.15, '#3f7690').boll(0.5, 0, 0, 0.09, 0.09, 0.09, '#f0bd92', 6, 4), 0, 0, -0.5); }
   { const x = S.glas + 0.95, y = nos[1] - 0.45; kaross.vid(x, y, 0, () => kaross.lada(0, 0, 0, 0.26, 0.42, 1, '#3a3d4c').lada(-0.13, 0.2, 0.25, 0.04, 0.13, 0.2, '#7fe0c0').lada(-0.13, 0.2, -0.05, 0.04, 0.13, 0.2, '#ffd76a'), 0, 0, 0.25); }
-  g.add(kaross.del(DUBBEL));
+  g.add(RORLIG[lack] ? delRorlig(kaross, true) : kaross.del(DUBBEL));
   if (pilot) { const p = rita((f) => { f.boll(0, 0, 0, 0.3, 0.31, 0.3, '#f0bd92', 10, 7); f.vid(0, 0, 0, () => hjalm(f, 0, 0.08, 0.05, 0.36, hjalmar), 0, -Math.PI / 2, 0); f.lada(0.28, 0.06, 0, 0.1, 0.15, 0.42, '#2a2636').lada(0.32, 0.075, 0, 0.05, 0.11, 0.34, '#5f8fa8').lada(0.33, 0.13, 0.08, 0.05, 0.04, 0.1, '#e6f7fb').lada(0.29, -0.06, 0, 0.07, 0.08, 0.08, '#e0a47c').lada(0.27, -0.17, 0, 0.05, 0.04, 0.14, '#8a4a3c').vid(0.18, -0.16, 0.26, () => f.lada(0.08, 0, 0, 0.22, 0.035, 0.035, '#3a3d4c'), 0, 0.5, 0); }); p.position.set(S.glas + 0.32, nos[1] + 0.34, 0.02); g.add(p); g.userData.pilot = p; }
   const gl = glas.del(GLAS, false); gl.renderOrder = 2; g.add(gl);
   const rotorer = master.map((x, i) => { const y = topp(x) + (S.tandem && x < 0 ? 1.45 : 0.5), a = led(x, y, 0, rotorblad(S.rotor, S.blad, F.d === '#2d2733' ? '#efe6d2' : F.r === '#fff3df' ? '#3a3d4c' : F.r, '#fff6e2')), s = suddig(S.rotor, '#fff6e2'); s.position.set(x, y + 0.1, 0); g.add(a, s); return { a, s, hall: i % 2 ? -1 : 1 }; });
   let stj = null; if (!S.tandem) { const by = S.kropp.at(-1)[1]; stj = led(-S.stjart - 0.15, by + 0.36, S.ring ? 0 : 0.24, rita((f) => { for (let i = 0; i < 4; i++) f.vid(0, 0, 0, () => f.lada(0, 0, 0, 0.12, S.ring ? 0.42 : 0.72, 0.04, '#f7efdc'), 0, 0, i * TAU / 4); })); g.add(stj); }
+  if (svans) { const e = S.kropp.at(-1), v = S.tandem ? led(-3.05, 2.35, 0, svansen(svans)) : led(-S.stjart - 0.28, e[1] + 1.32 * (S.fena || 1), 0, svansen(svans)); g.add(v); g.userData.svans = v; }
   // platser i dörren där de räddade tittar ut
   g.userData.platser = Array.from({ length: S.tandem ? 4 : 3 }, (_, i) => [dx + bred * (S.tandem ? [-0.36, -0.1, 0.16, 0.4][i] : [0.02, -0.34, 0.34][i]), -0.4, sz - 0.05]);
-  let varv = 0; g.userData.snurra = (dt, fart) => { varv += dt * fart; for (const r of rotorer) { r.a.rotation.y = varv * 23 * r.hall; r.s.visible = fart > 0.75; r.a.visible = true; r.a.scale.setScalar(1); } if (stj) stj.rotation.z = varv * 31; };
+  let varv = 0; g.userData.snurra = (dt, fart) => { if (RORLIG[lack]) vrid(dt); if (g.userData.svans) { const v = g.userData.svans; v.rotation.y = Math.sin(varv * 9) * (0.12 + fart * 0.1); v.rotation.z = Math.sin(varv * 6.3) * 0.05; } varv += dt * fart; for (const r of rotorer) { r.a.rotation.y = varv * 23 * r.hall; r.s.visible = fart > 0.75; r.a.visible = true; r.a.scale.setScalar(1); } if (stj) stj.rotation.z = varv * 31; };
   g.userData.sort = sort; g.userData.rotorR = S.rotor; return g;
 }

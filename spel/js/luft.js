@@ -26,11 +26,11 @@ export class Luftvy {
     this.f = flygning; this.u = u; const b = flygning.b, H = this.H = L.stamning({ omr: b.omr, natt: b.natt, dimma: b.dimma, storm: b.storm != null });
     const s = this.scen = new T.Scene(); s.background = L.himmel(H); this.kam = new T.PerspectiveCamera(36, 0.5, 1, 420); this.t = 0; this.fart = 0; this.rikt = 1; this.vand = 0; this.visaS = 1; this.skak = 0; this.V = 52; this.lyssna = {};
     this.dimma = s.fog = new T.Fog(H.c, 90, 320); this.ljus = L.belys(s, H, 30);
-    s.add(L.terrang(b), L.fjarran(b, H)); this.sol = L.solen(b, H); s.add(this.sol); this.moln = L.moln(b, H); s.add(this.moln);
+    s.add(L.terrang(b), L.fjarran(b, H)); if (b.handelse) { this.sken = L.norrsken(b); s.add(this.sken); } this.sol = L.solen(b, H); s.add(this.sol); this.moln = L.moln(b, H); s.add(this.moln);
     const hav = b.omr === 'coast' || (b.omr === 'lake' && b.typ === 'boat'), LA = L.LAND[b.omr], vf = blanda(LA.v, H.a, H.natt ? 0.55 : 0.12); this.vatten = [];
     if (hav) this.vatten.push(L.vatten(b, b.fran - 60, b.till + 60, 42, -88, vf)); else if (b.sjo) this.vatten.push(L.vatten(b, b.sjo.x - b.sjo.r - 3, b.sjo.x + b.sjo.r + 3, 42, -40, vf)); this.vatten.forEach((v) => s.add(v));
     this.smul = new Smul(s); this.basen(); this.malen(); this.faror(); this.vadret();
-    this.helin = helikopter(u.heli, { lack: u.lack, hjalmar: u.hjalm, krok: u.krok, niva: u.niva }); this.kropp = led(0, 0, 0, this.helin); s.add(this.kropp); this.vajern();
+    this.helin = helikopter(u.heli, { lack: u.lack, hjalmar: u.hjalm, krok: u.krok, niva: u.niva, svans: u.svans }); this.kropp = led(0, 0, 0, this.helin); s.add(this.kropp); this.vajern();
     if (H.natt) { this.lampa = new T.PointLight('#ffe2a0', 260, 34, 1.6); s.add(this.lampa); const k = new T.Mesh(new T.ConeGeometry(5.5, 17, 14, 1, true).translate(0, -8.5, 0), new T.MeshBasicMaterial({ color: '#ffe9ae', transparent: true, opacity: 0.1, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); this.stral = led(1.4, -0.6, 0, k); this.kropp.add(this.stral); }
     const mal = flygning.malNu(); this.kx = flygning.x + Math.sign(mal.x || 1) * 2.5; this.ky = 9; this.yaw = 0.3 * Math.sign(mal.x || 1); this.passagerare = []; this.kamera(1, true);
   }
@@ -62,7 +62,7 @@ export class Luftvy {
   }
   ring(r, c) { const m = new T.Mesh(new T.CircleGeometry(r, 14).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35, depthWrite: false })); return m; }
   vadret() {
-    const { b } = this.f, H = this.H, n = b.storm != null ? 420 : b.omr === 'glacier' ? 170 : 0;
+    const { b } = this.f, H = this.H, n = b.storm != null ? 420 : b.handelse ? 340 : b.omr === 'glacier' ? 170 : 0;
     if (n) { const P = new Float32Array(n * (b.storm != null ? 6 : 3)), R = slump(b.fro); this.dropp = Array.from({ length: n }, () => [R() * 60 - 30, R() * 80 - 40, R() * 34 - 14, 0.6 + R()]); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); this.nederbord = b.storm != null ? new T.LineSegments(g, new T.LineBasicMaterial({ color: '#dfe8f4', transparent: true, opacity: 0.45, fog: false })) : new T.Points(g, new T.PointsMaterial({ color: '#ffffff', size: 0.34, fog: false })); this.nederbord.frustumCulled = false; this.scen.add(this.nederbord); }
     if (Math.abs(b.vind || 0) > 0.5) { this.strak = Array.from({ length: 9 }, (_, i) => { const m = new T.Mesh(new T.PlaneGeometry(3.6 + (i % 3) * 1.6, 0.09), new T.MeshBasicMaterial({ color: '#fffaf0', transparent: true, opacity: 0, depthWrite: false, fog: false })); m.userData = { x: Math.random() * 50 - 25, y: Math.random() * 44 - 20, z: Math.random() * 10 - 6 }; this.scen.add(m); return m; }); }
     if (b.dimma) { this.slojor = Array.from({ length: 7 }, (_, i) => { const m = new T.Mesh(new T.IcosahedronGeometry(6 + (i % 3) * 2, 1).scale(1.8, 0.55, 0.6), new T.MeshBasicMaterial({ color: H.c, transparent: true, opacity: 0.2, depthWrite: false, fog: false })); m.position.set(b.fran + (i + 0.5) * (b.till - b.fran) / 7, 12 + (i * 5) % 16, 7); this.scen.add(m); return m; }); }
@@ -90,7 +90,7 @@ export class Luftvy {
   dorren() { (this.huvuden || []).forEach((g) => { this.helin.remove(g); slang(g); }); this.huvuden = this.passagerare.slice(-this.helin.userData.platser.length).map((m, i) => { const g = varelse(m.vem === 'patient' ? 'hiker' : m.vem), P = this.helin.userData.platser[i]; g.scale.multiplyScalar(0.46); g.position.set(P[0], P[1] - 0.12, P[2] - 0.12); this.helin.add(g); return g; }); }
   // hemma igen: de räddade hoppar ut och jublar, eller så bogseras vi hem under en fallskärm
   slutet(k) {
-    this.slut = { t: 0, ok: k.ok }; const f = this.f; if (!k.ok) { const q = L.paket3().userData.skarm; q.scale.setScalar(2.2); q.position.y = 0.4; this.kropp.add(q); return; }
+    this.slut = { t: 0, ok: k.ok }; const f = this.f; if (f.b.typ === 'long' && f.y > 4) { this.slut.luft = 1; this.smul.skur(44, f.x, f.y + 1, 1.5, 9, konfetti, { g: 5, s: 0.22, liv: 2.4 }); return; } if (!k.ok) { const q = L.paket3().userData.skarm; q.scale.setScalar(2.2); q.position.y = 0.4; this.kropp.add(q); return; }
     (this.huvuden || []).forEach((g) => { g.visible = false; }); this.ute = this.passagerare.slice(-6).map((m, i) => { const g = varelse(m.vem === 'patient' ? 'hiker' : m.vem); this.scen.add(g); g.position.set(f.x - 0.4, 0.2, 1.3); g.userData.till = [f.x + (i % 2 ? 1 : -1) * (3.6 + Math.floor(i / 2) * 1.7), 2.6 + (i % 3) * 0.7]; g.userData.vanta = 0.25 + i * 0.28; return g; }); this.smul.skur(40, f.x, 6, 1.5, 9, konfetti, { g: 6, s: 0.22, liv: 2.2, golv: 0.25 });
   }
   steg(dt) {
@@ -125,7 +125,7 @@ export class Luftvy {
     // basen, väder, vatten och moln
     this.husen.forEach((h) => { h.visible = Math.abs(this.kx) < 70; if (h.visible) husRor(h, t, dt); }); this.folk.forEach((g, i) => ror(g, this.slut?.ok ? 'jubla' : f.t < 4 ? 'vinka' : i ? 'sta' : 'jobba', t)); const vi = f.vinden(); this.strut.userData.strut.rotation.set(0, vi < 0 ? Math.PI - 0.3 : 0.3, -(1.1 - Math.min(1.1, Math.abs(vi) * 0.32)) + Math.sin(t * 5) * 0.05); this.vatten.forEach((v) => v.userData.vag(t, 1 + (b.svar || 0) * 1.4)); this.moln.children.forEach((m) => { m.position.x += (m.userData.v + vi * 0.3) * dt; if (m.position.x > b.till + 70) m.position.x = b.fran - 60; });
     if (this.ute) for (const g of this.ute) { const u = g.userData; if ((u.vanta -= dt) > 0) { g.visible = false; continue; } g.visible = true; const ex = u.till[0] - g.position.x, ez = u.till[1] - g.position.z, l = Math.hypot(ex, ez); if (l > 0.15) { const v = Math.min(l, dt * 4.2); g.position.x += ex / l * v; g.position.z += ez / l * v; g.rotation.y = Math.atan2(ex, ez); ror(g, 'ga', t); } else { g.rotation.y = mot(g.rotation.y, 0, dt * 6); ror(g, 'jubla', t); } }
-    if (this.slut) this.slut.t += dt; this.vader(dt, vi); s.steg(dt); this.kamera(dt);
+    if (this.slut) this.slut.t += dt; this.sken?.userData.bolja(t); this.vader(dt, vi); s.steg(dt); this.kamera(dt);
   }
   visaSikte(m, x, y, t) { const f = this.f, nara = f.narM === m; this.sikte.visible = f.lage !== 'bar' && f.b.typ !== 'show'; this.sikte.position.set(x, y + (f.lage === 'ner' ? 1.3 : 1.2), 0.1); this.sikte.scale.setScalar((f.lage === 'ner' ? f.e.krok : 1.9) * (nara ? 1 - f.nara * 1.2 : 1 + Math.sin(t * 6) * 0.05)); this.sikte.material.color.set(nara ? '#9bf08a' : f.lage === 'ner' ? '#ffe08a' : '#fff6e2'); }
   vader(dt, vi) {
@@ -136,7 +136,7 @@ export class Luftvy {
     const f = this.f, k = genast ? 1 : dt, mal = f.malNu(), vinsch = f.vinschar() && !f.last, slut = this.slut?.ok, dx = klamp(mal.x - f.x, -30, 30), r = Math.abs(dx) > 9 ? Math.sign(dx) : this.rikt * 0.4; if (Math.abs(dx) > 9) this.rikt = Math.sign(dx);
     // nära den som väntar: gå in och sänk blicken så att både kroken och den som väntar syns
     const vid3 = f.vinschar() && f.b.typ !== 'water' ? f.last || f.kanTa().find((m) => Math.abs(f.malX(m) - f.krok.x) < 5.5) : null, nara = !!vid3 && !slut && f.last?.vem !== 'crate'; if (nara) this.djup = f.last ? f.L + 3.4 : f.y - f.malY(vid3);
-    const V = slut ? 27 : nara ? klamp(this.djup + 16, 27, 42) : !f.lyftat && f.t < 0.1 ? 34 : vinsch ? 43 : Math.min(56, 48 + Math.abs(f.vx) * 0.35), tx = f.x + (slut ? 0 : vinsch ? klamp(dx, -6, 6) * 0.35 : r * (f.lyftat ? 6.5 : 2.5) + f.vx * 0.12), ty = slut ? 3.4 : nara ? f.y - this.djup * 0.5 - 1.2 : Math.max(f.y - (vinsch ? 8.5 : 6.5), f.markY(f.x) + 3);
+    const V = slut && this.slut.luft ? 30 : slut ? 27 : nara ? klamp(this.djup + 16, 27, 42) : !f.lyftat && f.t < 0.1 ? 34 : vinsch ? 43 : Math.min(56, 48 + Math.abs(f.vx) * 0.35), tx = f.x + (slut ? 0 : vinsch ? klamp(dx, -6, 6) * 0.35 : r * (f.lyftat ? 6.5 : 2.5) + f.vx * 0.12), ty = slut ? (this.slut.luft ? f.y : 3.4) : nara ? f.y - this.djup * 0.5 - 1.2 : Math.max(f.y - (vinsch ? 8.5 : 6.5), f.markY(f.x) + 3);
     this.V = mot(this.V, V, k * (slut ? 2.4 : 1.7)); this.kx = mot(this.kx, tx, k * 2.6); this.ky = mot(this.ky, ty, k * 2.8); this.yaw = mot(this.yaw, slut ? 0.18 : r * 0.36, k * 0.9); this.skak = Math.max(0, this.skak - dt * 2.4);
     // första gången i ett område: hela bilden först, sedan in till helikoptern
     let bV = this.V, bx = this.kx, by = this.ky; if (this.intro > 0) { this.intro -= dt * (f.lyftat ? 3.5 : 1); const q = klamp(this.intro / 2.2, 0, 1), u = q * q * (3 - 2 * q); bV += (104 - bV) * u; bx += (klamp(mal.x * 0.5, -50, 50) - bx) * u; by += (17 - by) * u; }

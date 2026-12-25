@@ -3,6 +3,8 @@
 import * as B from './balans.js';
 import { byggBana, markVid, arPassagerare } from './bana.js';
 const G = 22, klamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAK = 62;
+export const VINSCHFART = 18;                      // så mycket av farten används när vinschen är ute: en starkare motor ska inte göra kroken ryckig
+const SLAPP = 0.3;                                  // kroken lämnar trumman nästan rakt ner, även efter en hård inbromsning
 export const FOT = 1.5, KROPP = 2.1, HANG = 5;     // från mitten till medarna, kroppens halva längd, lastens vajer
 
 // egenskaper ur helikoptern, delarna och den som följer med
@@ -32,6 +34,7 @@ export class Flygning {
     this.L = 1; this.vinkel = 0; this.vv = 0; this.lage = 'inne'; this.last = null; this.nara = 0; this.narM = null; this.hojdVal = 0;
     this.ombord = []; this.getter = 0; this.tagna = 0; this.vatten = 0; this.droppar = [];
     if (this.b.typ === 'water') { this.L = HANG; this.lage = 'hink'; }
+    this.tank = this.b.typ === 'long' ? B.LANG.tank : null;
     this.paket = this.fulltPaket = this.b.typ === 'drop' ? this.b.mal.length + 2 : 0;
   }
   get krok() { return { x: this.x + Math.sin(this.vinkel) * this.L, y: this.y - 1.4 - Math.cos(this.vinkel) * this.L }; }
@@ -64,11 +67,12 @@ export class Flygning {
       if (this.paket < 1 || this.droppar.length > 1) return;
       this.paket--; this.droppar.push({ x: this.x, y: this.y - 2, vx: this.vx * 0.6, vy: 0, skarm: true }); this.sag('paket', { x: this.x, y: this.y - 2 }); return;
     }
-    if (this.lage === 'inne' || this.lage === 'bar') { this.lage = 'ner'; this.hojdVal = this.y; this.sag('ner'); } else if (this.lage === 'ner') { this.lage = 'upp'; this.sag('upp'); }
+    if (this.lage === 'inne' || this.lage === 'bar') { if (this.lage === 'inne') { this.vinkel = klamp(this.vinkel, -SLAPP, SLAPP); this.vv *= 0.3; } this.lage = 'ner'; this.hojdVal = this.y; this.sag('ner'); } else if (this.lage === 'ner') { this.lage = 'upp'; this.sag('upp'); }
   }
 
   steg(dt) {
     if (this.klar) return;
+    if (this.tank != null && this.lyftat) { const f = this.tank; this.tank = Math.max(0, f - dt); if (f > 20 && this.tank <= 20) this.sag('lagtank'); if (!this.tank) { const m = this.last; if (m) { m.lage = 'ombord'; this.last = null; this.ombord.push(m); if (m.gomd) this.getter++; else this.tagna++; } this.avsluta(true); return; } }
     this.t += dt; this.skydd = Math.max(0, this.skydd - dt);
     if (this.hall && !this.lyftat) { this.lyftat = true; this.vy = 4; this.sag('lyft'); }
     const v0 = this.vx, vind = this.vinden();
@@ -79,7 +83,7 @@ export class Flygning {
   }
   flyg(dt, vind) {
     const { e, b } = this, tung = this.last?.vem === 'crate' ? 0.8 : 1, haller = this.vinschar(), under = this.y - FOT - this.markY(this.x);
-    const mv = this.sid * e.fart * tung * (haller ? 0.5 : 1) + vind * (haller ? 0.55 : 0.8);
+    const mv = this.sid * (haller ? Math.min(e.fart, VINSCHFART) * 0.5 : e.fart) * tung + vind * (haller ? 0.55 : 0.8);
     let ms;
     if (haller) { if (this.hall && this.hojdVal < TAK - 4) this.hojdVal += 2.4 * Math.max(0, 1 - Math.abs(this.sid) * 2) * dt; ms = klamp((this.hojdVal - this.y) * 2.5, -4, 4); }      // vinschen ute: helikoptern håller höjden själv
     else ms = this.hall ? e.lyft * tung : under < 6 ? -Math.max(4.1, 6.4 * under / 6) : -6.4;                                               // luftkudden nära marken
@@ -101,7 +105,7 @@ export class Flygning {
     if (this.skydd > 0) return;
     this.stotar++; this.skydd = 1.3; this.vx = dx * 7; this.vy = dy * 7;
     this.sag('stot', { vad, kvar: this.e.stotar - this.stotar });
-    if (this.stotar >= this.e.stotar) this.avsluta(false);
+    if (this.stotar >= this.e.stotar) this.avsluta(this.b.typ === 'long');
   }
   faraNu(f) {                                       // var faran är just nu, och om den biter
     const t = this.t + f.fas;
@@ -194,10 +198,10 @@ export class Flygning {
     if (!this.hall) { this.vx = 0; this.lyftat = false; }
   }
   avsluta(ok) {
-    const show = this.b.typ === 'show';
-    const s = show ? { klarat: ok, mjuk: ok && this.tagna >= 7, snabb: ok && this.tagna >= 9 }
+    const show = this.b.typ === 'show', T = B.LANG.stj, n = this.tagna;
+    const s = this.b.typ === 'long' ? { klarat: n >= T[0], mjuk: n >= T[1], snabb: n >= T[2] } : show ? { klarat: ok, mjuk: ok && this.tagna >= 7, snabb: ok && this.tagna >= 9 }
       : { klarat: ok, mjuk: ok && this.stotar === 0 && !!this.landning?.mjuk, snabb: ok && (this.par == null || this.t <= this.par * this.e.tid) };
-    this.klar = { ok, s, st: ok ? 1 + (s.mjuk ? 1 : 0) + (s.snabb ? 1 : 0) : 0, t: this.t, vilka: this.ombord.map((m) => m.vem), raddade: this.ombord.filter((m) => arPassagerare(m.vem)).length, getter: this.getter, tagna: this.tagna, stotar: this.stotar, landning: this.landning };
+    this.klar = { ok, s, st: this.b.typ === 'long' ? T.filter((q) => n >= q).length : ok ? 1 + (s.mjuk ? 1 : 0) + (s.snabb ? 1 : 0) : 0, t: this.t, vilka: this.ombord.map((m) => m.vem), raddade: this.ombord.filter((m) => arPassagerare(m.vem)).length, getter: this.getter, tagna: this.tagna, stotar: this.stotar, landning: this.landning };
     this.sag('klar', this.klar);
   }
 }
@@ -211,7 +215,7 @@ export function pilot(f, skick = 1, R = () => 0.5) {
   // vinschen ute: håll kroken över målet
   if (f.vinschar()) {
     const k = f.krok; f.hall = false;
-    f.sid = klamp((till.x - (k.x * 0.35 + f.x * 0.65)) * 0.28 - f.vx * 0.06 - f.vinden() * 0.55 / (e.fart * 0.5) + M.fel * 0.35, -1, 1);
+    f.sid = klamp((till.x - (k.x * 0.35 + f.x * 0.65)) * 0.28 - f.vx * 0.06 - f.vinden() * 0.55 / (Math.min(e.fart, VINSCHFART) * 0.5) + M.fel * 0.35, -1, 1);
     if (f.lage === 'ner' && f.L >= e.vajer - 0.1) f.hall = f.krok.y < till.y + 1;
     return;
   }
@@ -228,7 +232,7 @@ export function pilot(f, skick = 1, R = () => 0.5) {
     const p = f.faraNu(q), d = ((q.per ? q.x : p.x) - f.x) * r; if (d < -5 || d > 20) continue;
     if (q.typ === 'geyser') y = Math.max(y, q.y + 15); else if (q.typ === 'snow') { if (d > 3.5 && d < 12 && p.q > 0.25 && R() < 0.4 + skick) broms = -0.1; } else if (q.y0 - f.y > 3.5 && q.y0 - hogt > 13.5 + hang) y = Math.min(y, q.y0 - 9.5); else { y = Math.max(y, q.y0 + 9.5); if (d > 1 && f.y < q.y0 + 6) gas = Math.min(gas, Math.max(0, d - 7) / 12); }
   }
-  let sid = klamp(dx / 7, -1, 1) * Math.min(broms, gas);
+  let sid = klamp(dx / (7 * Math.max(1, e.fart / 16)), -1, 1) * Math.min(broms, gas);
   if (b.typ === 'show') { if (till.vad !== 'hem') y = Math.max(till.y + M.fel * 5, gas < 1 ? hogt + 4.5 : 0); sid = klamp(dx / 6, -1, 1); if (till.vad !== 'hem' && Math.abs(till.y - f.y) > Math.abs(dx) * 0.6 + 1.5) sid *= 0.25; if (sid * r > gas) sid = gas * r; }
   if (till.vad === 'hem') { if (Math.abs(dx) < 6.5 && Math.abs(f.vx) < 6) y = -5; }
   else if (till.vad === 'sjo') { if (Math.abs(dx) < b.sjo.r - 2.5) y = f.krok.y < 0.2 ? 6.6 : 5; }
@@ -239,7 +243,7 @@ export function pilot(f, skick = 1, R = () => 0.5) {
     if (Math.abs(lander - till.x) < 1.2 + (1 - skick) * 3 && !f.droppar.length) f.knapp();
   } else if (b.typ !== 'show') {
     const over = till.y + (till.vad === 'plats' ? 12 : 11); y = Math.abs(dx) > 7 ? Math.max(y, over) : over;
-    if (Math.abs(dx) < 2.2 + (1 - skick) && Math.abs(f.vx) < 3.5 && Math.abs(f.y - y) < 2.5) f.knapp();
+    if (Math.abs(dx) < 2.2 + (1 - skick) && Math.abs(f.vx) < 3.5 && Math.abs(f.y - y) < 3.5) f.knapp();
   }
   f.sid = klamp(sid - f.vinden() * 0.8 / e.fart, -1, 1); f.hall = !f.lyftat || f.y + f.vy * 0.25 < y;
   if (y < 0 && b.typ === 'stretcher' && f.y - FOT < 4.5 && skick > 0.5) f.hall = f.vy < -3.1;                 // sätt ner båren varsamt

@@ -13,7 +13,7 @@ export const BORJA = { mynt: 40, marken: 10 };
 export const LON = { stjarna: [0.3, 0.65, 0.85, 1], forsta: 150, get: 0.15, extra: 0.12 };   // get = gömd get, extra = per extra passagerare
 export const ERF = { uppdrag: 10, stjarna: 3, nytt: 4 };
 export const rangKrav = (r) => Math.round(uppdragPerRang(r) * (18 - Math.max(0, r - 6) * 0.17));
-export const SVARIGT = { partid: 1.35, mjuk: 5, bar: 3.7, stotar: 3 };
+export const SVARIGT = { partid: 1.45, mjuk: 5, bar: 3.7, stotar: 3 };
 
 // ---- det man köper för mynt: r = rang för nivå 1, steg = ranger mellan nivåerna, max = antal nivåer, v = pris mot rangens snitt ----
 export const HELIKOPTRAR = {
@@ -21,9 +21,9 @@ export const HELIKOPTRAR = {
   wren: { r: 8, fart: 1.12, lyft: 1.05, vinsch: 1, skrov: 0 },
   otter: { r: 12, fart: 1.05, lyft: 1.05, vinsch: 1.15, skrov: 1 },
   ibex: { r: 16, fart: 1.1, lyft: 1.18, vinsch: 1.1, skrov: 1 },
-  comet: { r: 20, fart: 1.28, lyft: 1.12, vinsch: 1.05, skrov: 0 },
+  comet: { r: 22, fart: 1.28, lyft: 1.12, vinsch: 1.05, skrov: 0 },
   owl: { r: 25, fart: 1.15, lyft: 1.15, vinsch: 1.25, skrov: 1 },
-  walrus: { r: 30, fart: 1.12, lyft: 1.3, vinsch: 1.2, skrov: 2 },
+  walrus: { r: 29, fart: 1.12, lyft: 1.3, vinsch: 1.2, skrov: 2 },
   titan: { r: 34, fart: 1.22, lyft: 1.35, vinsch: 1.35, skrov: 2 },
 };
 for (const k in HELIKOPTRAR) Object.assign(HELIKOPTRAR[k], { max: 1, steg: 1, v: 1.2 });
@@ -38,7 +38,7 @@ export const HUS = {
   radio: { r: 7, steg: 5, max: 6, v: 1 }, hangar: { r: 9, steg: 5, max: 6, v: 1.1 },
   workshop: { r: 11, steg: 5, max: 6, v: 1 }, weather: { r: 15, steg: 4, max: 6, v: 1.1 },
   goatpen: { r: 13, steg: 4, max: 6, v: 0.9 }, tower: { r: 19, steg: 4, max: 5, v: 1.1 },
-  cabin: { r: 22, steg: 3, max: 5, v: 1 }, observatory: { r: 27, steg: 2, max: 5, v: 1.2 },
+  cabin: { r: 26, steg: 2, max: 5, v: 1 }, observatory: { r: 27, steg: 2, max: 5, v: 1.2 },
   beacon: { r: 32, steg: 1, max: 5, v: 1.2 },
 };
 // gåva på färden: vinsch, mjuk landning, tid, stötar, getter, lön
@@ -84,12 +84,18 @@ export function hoppKostar(sek) {
 
 // ---- områdena, 20 uppdrag i varje ----
 export const OMRADEN = [
-  { k: 'meadows', r: 1 }, { k: 'forest', r: 6 }, { k: 'lake', r: 12 }, { k: 'glacier', r: 18 }, { k: 'volcano', r: 24 }, { k: 'coast', r: 30 },
+  { k: 'meadows', r: 1 }, { k: 'forest', r: 6 }, { k: 'lake', r: 12 }, { k: 'glacier', r: 18 }, { k: 'volcano', r: 23 }, { k: 'coast', r: 30 },
 ];
 export const PER_OMRADE = 20;
 export const uppdragRang = (i) => { const o = Math.floor(i / PER_OMRADE), a = OMRADEN[o].r, b = OMRADEN[o + 1]?.r ?? TOPPRANG; return a + Math.floor((i % PER_OMRADE) / PER_OMRADE * (b - a)); };
 // nya sätt att spela
-export const OPPNAR = { album: 2, drop: 3, daily: 4, stretcher: 5, water: 6, errands: 7, show: 10, boat: 12, lend: 13, fog: 14, cargo: 16, avalanche: 18, night: 19, storm: 20, geyser: 24, lightning: 30 };
+export const OPPNAR = { album: 2, drop: 3, daily: 4, stretcher: 5, water: 6, errands: 7, show: 10, boat: 12, lend: 13, fog: 14, cargo: 16, avalanche: 18, night: 19, storm: 20, long: 21, geyser: 23, lightning: 30 };
+// långflygningen: en tank, ny väg varje vecka. marken = [antal räddade, märken], en gång var per vecka
+export const LANG = { tank: 65, antal: 22, stj: [5, 9, 13], marken: [[5, 2], [9, 3], [13, 4]] };
+// ovanliga gäster på de tillfälliga larmen
+export const RAR = { rang: 4, chans: 0.14 };
+// månadens räddning: fran = [år, månad 0–11, dag], per = nya larm i veckan, lon = [klarade larm, märken eller lack]
+export const HANDELSER = [{ k: 'winter', fran: [2026, 11, 28], dagar: 28, rang: 4, per: 3, antal: 12, lon: [[4, 10], [8, 15], [12, 'frost']] }];
 
 // ---- besättningar på egna uppdrag: lönen räknas i spelarens egna uppdrag ----
 export const EGNA = [{ sek: 1800, lon: 0.5 }, { sek: 7200, lon: 0.9 }, { sek: 28800, lon: 1.5 }];
@@ -99,10 +105,13 @@ export const NY_VAN = 0.12;                       // chansen att laget har med s
 // ---- räddningsmärken (köpvalutan) ----
 export const MARKEN = { rang: 4, trea: 1, dagens: 3, dagsuppdrag: 1, allaDags: 3, albumsida: 6, show: 6, storm: 8 };
 export const VAXEL = { marken: 20, uppdrag: 3 };  // 20 märken = tre uppdrags lön
-export const LACK = { sunny: 0, poppy: 40, fern: 40, sky: 60, plum: 60, mint: 80, snow: 100, ember: 120, midnight: 150 };
+export const LACK = { sunny: 0, poppy: 40, fern: 40, sky: 60, plum: 60, mint: 80, snow: 100, ember: 120, midnight: 150, fireflies: 90, barber: 100, heartbeat: 120, ocean: 140 };
 export const KOPLACK = ['bee', 'shark', 'aurora', 'ladybug', 'tiger', 'panda', 'candy', 'leaf', 'comic', 'retro'];
 export const HJALM = { orange: 0, blue: 30, green: 30, checker: 60, star: 90 };
-export const VIMPEL = { classic: 0, goat: 40, wave: 40, sun: 70, crown: 140 };
+export const VIMPEL = { classic: 0, goat: 40, wave: 40, sun: 70, crown: 140, flow: 80, flame: 100 };
+// prydnader man får av en ny rang, utan att köpa: [rang, sort]
+export const RANGPRYDNAD = { rainbow: [22, 'LACK'], stars: [25, 'VIMPEL'], disco: [26, 'LACK'], lava: [28, 'LACK'], polar: [31, 'VIMPEL'], galaxy: [34, 'LACK'] };
+export const SVANSAR = { gold: 'goldgoat', moon: 'astronaut', flake: 'snowman' };   // vimpeln på helikoptern: kommer med en ovanlig gäst
 export const PRYDNADER = { LACK, HJALM, VIMPEL };
 export const ALLT_PRYDNAD = Object.values(PRYDNADER).flatMap((o) => Object.values(o)).reduce((a, b) => a + b, 0);
 
@@ -115,7 +124,7 @@ export const DAGSLON = 0.6;
 // ---- köpen för riktiga pengar ----
 export const KOPEN = {
   pilot: { marken: 60, folk: 'fern', hjalm: 'red' }, crew: { lag: 1 }, paint: { lack: true },
-  pouch: { marken: 150 }, chest: { marken: 500 }, airbase: { marken: 800, allt: true, krok: 'gold' },
+  pouch: { marken: 150 }, chest: { marken: 500 }, airbase: { marken: 1200, allt: true, krok: 'gold' },
 };
 export const LANKRAFT = 2;                       // en väns besättning på låneflygningen, en gång om dagen
 export const ERBJUDANDE = { pass: 3, butikFranPass: 2, basFranRang: 12, timmar: 72 };

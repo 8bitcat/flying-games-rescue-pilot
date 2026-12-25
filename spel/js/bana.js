@@ -31,17 +31,19 @@ const VEM = {
   lake: ['fisher', 'sailor', 'duck', 'swimmer', 'kid', 'otterpup'],
   glacier: ['skier', 'goat', 'climber', 'scientist', 'husky', 'penguin'],
   volcano: ['scientist', 'hiker', 'iguana', 'photographer', 'climber', 'turtle'],
+  winter: ['kid', 'skier', 'hiker', 'climber', 'scientist'],
   coast: ['sailor', 'keeper', 'seal', 'surfer', 'fisher', 'puffin', 'pirate'],
 };
+export const RARA = ['goldgoat', 'astronaut', 'snowman'], VINTER = ['reindeer', 'snowfox', 'lanternkid'];
 export const ALLA_VEM = Object.fromEntries(Object.entries(VEM).map(([k, l]) => [k, [...new Set(l)]]));
-export const DJUR = new Set(['goat', 'sheep', 'cow', 'fox', 'bearcub', 'owl', 'duck', 'otterpup', 'husky', 'penguin', 'iguana', 'turtle', 'seal', 'puffin']);
+export const DJUR = new Set(['goat', 'sheep', 'cow', 'fox', 'bearcub', 'owl', 'duck', 'otterpup', 'husky', 'penguin', 'iguana', 'turtle', 'seal', 'puffin', 'goldgoat', 'reindeer', 'snowfox']);
 const INTE_FOLK = new Set(['ring', 'crate', 'fire', 'flag']);
 export const arPassagerare = (vem) => !INTE_FOLK.has(vem);
 
 // o = { omr, svar 0–1, typ, fro, natt, dimma, vind, i, nr }
 export function byggBana(o) {
   const R = slump(o.fro + 77), M = MARK[o.omr], sv = o.svar;
-  const lang = Math.round(o.lang || (o.i === 0 ? 46 : 78 + sv * 105 + R() * 18));
+  const lv = o.typ === 'long', lang = lv ? 40 + B.LANG.antal * 25 : Math.round(o.lang || (o.i === 0 ? 46 : 78 + sv * 105 + R() * 18));
   const b = { ...o, lang, fran: -40, till: lang + 46, hojd: [], trad: [], mal: [], faror: [], sjo: null, plats: null, get: null };
   const mark = (x) => markVid(b, x);
 
@@ -68,13 +70,16 @@ export function byggBana(o) {
 
   // de som väntar
   const antal = ['water', 'stretcher', 'cargo'].includes(o.typ) ? 1 : o.antal || (o.i === 0 ? 1 : 2 + (sv > 0.3 ? 1 : 0) + (sv > 0.75 ? 1 : 0));
-  const lista = VEM[o.omr], vem = (n) => lista[((o.nr || 0) + n * 3) % lista.length];
+  const lista = VEM[o.handelse || o.omr], vem = (n) => lista[((o.nr || 0) + n * 3) % lista.length];
   const vantar = (m) => b.mal.push({ lage: 'vantar', ...m });
   if (o.typ === 'hoist' || o.typ === 'stretcher') for (let n = 0; n < antal; n++) {
     const x = Math.round(lang - n * (18 + R() * 5)), hogt = R() < M.stup * (0.4 + sv);
     platta(x, 3, o.i === 0 ? 3 : Math.max(1.5, mark(x) + (hogt ? 6 + sv * 9 : 1.5)));
     vantar({ x, vem: o.typ === 'stretcher' ? 'patient' : vem(n) });
   }
+  // långflygningen: en lång rad av folk, tätare och lättare i början
+  if (lv) for (let n = 0; n < B.LANG.antal; n++) { const x = Math.round(38 + n * 25 + (R() - 0.5) * 7), hogt = R() < M.stup * 0.6; platta(x, 3, Math.max(1.5, mark(x) + (hogt ? 7 : 1.5))); vantar({ x, vem: vem(n) }); }
+  if ((o.rar || o.gast) && b.mal[0]) b.mal[0].vem = o.rar || o.gast;
   if (o.typ === 'boat') for (let n = 0, m = Math.min(3, antal); n < m; n++) vantar({ x: b.sjo.x + (n - (m - 1) / 2) * 11, y: 1.2, vem: vem(n), bat: true, gung: 0.8 + sv * 1.4, fas: R() * 6 });
   if (o.typ === 'cargo') {
     const h0 = Math.round(lang * 0.45), n = 2;
@@ -91,7 +96,7 @@ export function byggBana(o) {
   if (o.i !== 0 && o.typ !== 'show') for (let x = 16; x < b.till - 6; x += 2 + R() * 3) if (R() < M.tradt * (0.5 + sv * 0.5) && fri(x, 6)) b.trad.push({ x, h: M.tradh[0] + R() * (M.tradh[1] - M.tradh[0]) });
 
   // faror: en sort per område, fler när det blir svårare
-  const fara = (typ, n, f) => { for (let i = 0; i < n; i++) { const x = 26 + (i + 0.3 + R() * 0.4) * (lang - 34) / n; if (fri(x, 9)) b.faror.push({ typ, x, fas: R() * 9, ...f(x) }); } };
+  const fara = (typ, n0, f) => { const n = lv ? Math.round(n0 * lang / 130) : n0; for (let i = 0; i < n; i++) { const x = 26 + (i + 0.3 + R() * 0.4) * (lang - 34) / n; if (fri(x, 9)) b.faror.push({ typ, x, fas: R() * 9, ...f(x) }); } };
   if (o.i !== 0 && sv > 0.12 && o.typ !== 'show') {
     if (o.omr === 'meadows' || o.omr === 'forest') fara('birds', sv > 0.6 ? 2 : 1, (x) => ({ y0: mark(x) + 16 + R() * 6, r: 1.6 }));
     if (o.omr === 'lake') fara('balloon', 1, (x) => ({ y0: mark(x) + 19, r: 3 }));
@@ -123,7 +128,8 @@ export function uppdrag(i) {
 export function larm(omr, fro, rang) {
   const o = B.OMRADEN.findIndex((q) => q.k === omr), R = slump(fro * 7 + 3), a = uppdrag(o * B.PER_OMRADE + Math.floor(R() * B.PER_OMRADE));
   if ((a.typ === 'stretcher' && rang < B.OPPNAR.stretcher) || (a.typ === 'cargo' && rang < B.OPPNAR.cargo)) a.typ = 'hoist';
-  return { ...a, i: -1, fro: fro * 13 + 7, nr: Math.floor(R() * 14), tillf: true, antal: ['hoist', 'boat'].includes(a.typ) ? 2 + (R() < 0.4 ? 1 : 0) : 1 };
+  const Q = slump(fro * 53 + 9); Q(); const rar = a.typ === 'hoist' && rang >= B.RAR.rang && Q() < B.RAR.chans ? RARA[Math.floor(Q() * 3)] : null;
+  return { ...a, rar, i: -1, fro: fro * 13 + 7, nr: Math.floor(R() * 14), tillf: true, antal: ['hoist', 'boat'].includes(a.typ) ? 2 + (R() < 0.4 ? 1 : 0) : 1 };
 }
 const VECKODAG = [['meadows', 'hoist'], ['lake', 'boat'], ['glacier', 'hoist'], ['forest', 'stretcher'], ['coast', 'hoist'], ['lake', 'cargo'], ['forest', 'water']];
 export function dagensLarm(dag) {
@@ -135,4 +141,12 @@ const STORM = [['meadows', 'hoist'], ['forest', 'stretcher'], ['lake', 'boat'], 
 export function stormlarm(vecka, n) {
   const [omr, typ] = STORM[n];
   return { i: -1, o: B.OMRADEN.findIndex((q) => q.k === omr), nr: vecka + n * 3, omr, typ, storm: n, vecka, svar: 0.3 + n * 0.1, fro: vecka * 11 + n * 5, antal: 1, vind: (2.4 + n * 0.3) * (n % 2 ? -1 : 1), natt: n === 4 };
+}
+// veckans långflygning: samma väg för alla, bara områden som alla på rätt rang har öppnat
+export const langflygning = (vecka) => { const omr = ['meadows', 'glacier', 'forest', 'lake'][vecka % 4]; return { i: -1, o: B.OMRADEN.findIndex((q) => q.k === omr), omr, typ: 'long', svar: 0.4, nr: vecka % 14, fro: vecka * 23 + 6, vind: vecka % 2 ? 0.8 : -0.8, vecka }; };
+// månadens räddning: tolv larm i snö och norrsken
+const VTYP = ['hoist', 'hoist', 'drop', 'hoist', 'stretcher', 'hoist', 'drop', 'hoist', 'hoist', 'stretcher', 'hoist', 'hoist'];
+export function handelselarm(k, n, rang = 36) {
+  const typ = VTYP[n] === 'stretcher' && rang < B.OPPNAR.stretcher ? 'hoist' : VTYP[n];
+  return { i: -1, o: 3, omr: 'glacier', typ, handelse: k, hn: n, natt: true, svar: 0.1 + n * 0.03, nr: n, fro: 7000 + n * 37, vind: n < 2 ? 0 : (n % 2 ? 1 : -1) * (0.6 + n * 0.1), antal: n < 2 ? 1 : 2, gast: typ === 'hoist' ? VINTER[[0, 1, 0, 2, 0, 0, 0, 1, 2, 0, 0, 2][n]] : null };
 }

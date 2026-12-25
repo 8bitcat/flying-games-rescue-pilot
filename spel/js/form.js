@@ -23,7 +23,8 @@ export class Form {
     const forr = this.m; this.m = forr.clone().multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s)));
     fn(this); this.m = forr; return this;
   }
-  yta(farg, ...h) {                                   // månghörning med hörnen moturs
+  yta(farg, ...h) {
+    if (farg === null) return this;                                   // månghörning med hörnen moturs
     const k = rgb(farg), l = 1 + skiftning() * this.lek, r = k.r * l, g = k.g * l, b = k.b * l;
     const q = h.map((a) => v.set(a[0], a[1], a[2]).applyMatrix4(this.m).toArray());
     if (this.ton) { const t = q.map(this.ton); for (let i = 1; i < q.length - 1; i++) { this.p.push(...q[0], ...q[i], ...q[i + 1]); for (const n of [0, i, i + 1]) this.c.push(r * t[n], g * t[n], b * t[n]); } return this; }

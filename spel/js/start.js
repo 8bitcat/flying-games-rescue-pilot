@@ -45,6 +45,7 @@ let fragat = false;
 function hemma() {                                  // det som kan fråga något när man kommit hem
   if (Guide.pagar() || G.lage !== 'hem') return;
   if (S.rang >= B.ERBJUDANDE.basFranRang && erbjud('airbase')) iKo(basErbjudande);
+  const hv = bas.handelsen(); if (hv?.o && !S.sett['hv_' + hv.k]) { S.sett['hv_' + hv.k] = 1; iKo(() => K.handelsen(hv)); }
   if (kanFraga() && (S.sett.klarat || 0) >= 2 && !fragat) { fragat = true; iKo(() => K.fraga({ titel: t('notisFraga'), farg: 'rod', bild: ikonBild(), text: t('notisText'), knappar: `<button class="tyg ljus" data-g="notisNej">${t('inteNu')}</button><button class="tyg lyser" data-g="notisJa">${t('paminnMig')}</button>` })); }
 }
 const ikonBild = () => '<img data-p="f:juniper" alt="" style="width:92px;height:92px">';
@@ -65,7 +66,7 @@ G.bytSprak = async (l) => { minne.spara('sprak', l); await laddaText(l); stat('s
 let nedX = 0, nedY = 0;
 duk.addEventListener('pointerdown', (e) => { Ljud.vakna(); nedX = e.clientX; nedY = e.clientY; if (G.lage === 'luft') { try { duk.setPointerCapture(e.pointerId); } catch { /* prov */ } P.ner(e); } });
 duk.addEventListener('pointermove', (e) => { if (G.lage === 'luft') P.ror(e); });
-for (const n of ['pointerup', 'pointercancel']) duk.addEventListener(n, (e) => { if (G.lage === 'luft') { P.upp(e); return; } if (n === 'pointerup' && G.lage === 'hem' && !oppet && !Guide.aktiv() && Math.hypot(e.clientX - nedX, e.clientY - nedY) < 14) { const k = G.hem.traff(e.clientX, e.clientY); if (k) { Ljud.spela('klick'); if (k === 'heli') K.helikoptern('delar'); else K.huset(k); } } });
+for (const n of ['pointerup', 'pointercancel']) duk.addEventListener(n, (e) => { if (G.lage === 'luft') { P.upp(e); return; } if (n === 'pointerup' && G.lage === 'hem' && !oppet && !Guide.aktiv() && Math.hypot(e.clientX - nedX, e.clientY - nedY) < 14) { const k = G.hem.traff(e.clientX, e.clientY); if (k) { Ljud.spela('klick'); if (k === 'heli') K.helikoptern('delar'); else if (k.startsWith('gast:')) K.gasten(k.slice(5)); else K.huset(k); } } });
 document.addEventListener('pointerdown', () => Ljud.vakna(), { passive: true, capture: true }); document.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('gesturestart', (e) => e.preventDefault());
 const ARKNAMN = { helikopter: 'heli', karta: 'karta', gava: 'gava' };
 vidTryck((k, namn) => { if (Guide.pagar()) { if (ARKNAMN[namn]) setTimeout(() => G.guide('ark:' + ARKNAMN[namn]), 0); if (namn === 'stang') setTimeout(() => G.guide('stangd'), 0); if (namn === 'taGava') setTimeout(() => G.guide('stangd'), 0); } if (oppet?.id === 'rang' && namn !== 'stang') tomKo(); });

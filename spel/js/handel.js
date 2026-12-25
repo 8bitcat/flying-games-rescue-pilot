@@ -4,7 +4,7 @@ import { t, tal } from './text.js';
 import { ikon } from './ikon.js';
 import { ark, port, marken, nar, radio, regn, oppet, sparra, $ } from './skal.js';
 import { stat, stat8 } from './mobil.js';
-import { kop, koppla, prisFor, merAn, iPengar } from './shop.js';
+import { kop, koppla, prisFor, merAn, iPengar, styckvis } from './shop.js';
 import * as Ljud from './ljud.js';
 import { G } from './spelet.js';
 const TIM = 36e5;
@@ -35,7 +35,7 @@ export function butiken(plats = 'hem') {
     const pilot = e?.k !== 'pilot' && !ager('pilot');
     return {
       titel: t('butik'), farg: 'gul', html: `${e ? `<div class="mellan" style="margin-top:0">${t('forDig')}</div>${erbjudandeKort(e.k)}` : ''}
-    <div class="kort" data-sku="airbase" style="background:#fff2c4"><div class="bild stor" style="overflow:hidden">${full(bilden('airbase'))}</div><div class="om"><h3>${t('k.airbase')}</h3><p>${t('k.airbase.om')}</p></div>${knapp('airbase', 'rod')}</div>
+    <div class="kort" data-sku="airbase" style="background:#fff2c4"><div class="bild stor" style="overflow:hidden">${full(bilden('airbase'))}</div><div class="om"><h3>${t('k.airbase')}</h3><p>${t('k.airbase.om')}</p>${!ager('airbase') && styckvis() ? `<p class="vart">${t('styckvis', styckvis())}</p>` : ''}</div>${knapp('airbase', 'rod')}</div>
     <div class="${pilot ? 'tre' : 'tva'}" style="margin-bottom:9px">${pilot ? smal('pilot') : ''}${smal('crew')}${smal('paint')}</div>
     <div class="tre">${markena('chest')}${markena('pouch')}${vaxel}</div><p class="not" style="margin-top:9px">${t('butikNot')}</p>`, fot: `<button class="tyg liten ljus" data-g="aterstall">${t('aterstall')}</button>`,
     };
@@ -46,7 +46,7 @@ export function butiken(plats = 'hem') {
 // Hela basen visas en gång, från rang 12, med allt som ingår. Sedan ligger den kvar i butiken
 export function basErbjudande() {
   const rad = (bild, s) => `<div class="ruta" style="min-height:84px;justify-content:center">${bild}<b>${s}</b></div>`;
-  return ark({ id: 'bas', sort: 'mitt', farg: 'gul', titel: t('k.airbase'), html: `<div style="text-align:center;margin:-4px 0 8px">${port('l:aurora').replace('<img', '<img style="width:150px;height:112px;object-fit:cover"')}</div><div class="tva">${rad(ikon('lag', 40), t('k.crew'))}${rad(port('l:shark'), t('tioLack'))}${rad(ikon('marke', 40), `+${tal(B.KOPEN.airbase.marken)}`)}${rad(ikon('hook', 40), t('guldkrok'))}</div><p class="not" style="margin-top:9px">${t('basKvar')}</p>`, fot: `<button class="tyg ljus" data-g="stang">${t('inteNu')}</button><button class="tyg rod" data-g="kopa:airbase:rang12">${prisFor('airbase')}</button>` });
+  return ark({ id: 'bas', sort: 'mitt', farg: 'gul', titel: t('k.airbase'), html: `<div style="text-align:center;margin:-4px 0 8px">${port('l:aurora').replace('<img', '<img style="width:150px;height:112px;object-fit:cover"')}</div><div class="tva">${rad(ikon('lag', 40), t('k.crew'))}${rad(port('l:shark'), t('tioLack'))}${rad(ikon('marke', 40), `+${tal(B.KOPEN.airbase.marken)}`)}${rad(ikon('hook', 40), t('guldkrok'))}</div>${styckvis() ? `<p class="vart" style="text-align:center;margin-top:9px">${t('styckvis', styckvis())}</p>` : ''}<p class="not" style="margin-top:6px">${t('basKvar')}</p>`, fot: `<button class="tyg ljus" data-g="stang">${t('inteNu')}</button><button class="tyg rod" data-g="kopa:airbase:rang12">${prisFor('airbase')}</button>` });
 }
 async function kopa(v) {
   const [k, plats] = v.split(':'); if (plats) platsNu = plats;

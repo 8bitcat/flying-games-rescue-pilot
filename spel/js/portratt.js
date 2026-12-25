@@ -1,6 +1,6 @@
 // Fotoboxen: riktiga modeller som små bilder i menyerna. f: = någon, h: = helikopter, b: = hus, l: = lack, m: = hjälm, v: = vimpel
 import { T, rita, slang, led } from './form.js';
-import { helikopter, hjalm } from './hangar.js';
+import { helikopter, hjalm, svansen } from './hangar.js';
 import { varelse, ror, ansikte } from './levande.js';
 import { hus } from './bygd.js';
 import { vimpeln } from './hemma.js';
@@ -10,11 +10,12 @@ function box() {
 }
 function modell(k) {
   const [sort, a, b, c] = k.split(':');
-  if (sort === 'f') { const g = varelse(a); g.userData.fas = 0.4; ror(g, 'sta', 0.3); g.rotation.y = a === 'patient' ? -0.5 : 0.42; return [g, /^(goat|sheep|cow|fox|bearcub|husky|otterpup|iguana|turtle|seal|patient)$/.test(a) ? 1.12 : 1.02, a !== 'patient' && !/goat|sheep|cow|fox|bear|husky|otter|iguana|turtle|seal|owl|duck|penguin|puffin/.test(a) ? 0.62 : 0]; }
+  if (sort === 'f') { const g = varelse(a); g.userData.fas = 0.4; ror(g, 'sta', 0.3); g.rotation.y = a === 'patient' ? -0.5 : 0.42; return [g, /^(goat|goldgoat|reindeer|snowfox|sheep|cow|fox|bearcub|husky|otterpup|iguana|turtle|seal|patient)$/.test(a) ? 1.12 : 1.02, a !== 'patient' && !/goat|sheep|cow|fox|deer|bear|husky|otter|iguana|turtle|seal|owl|duck|penguin|puffin/.test(a) ? 0.62 : 0]; }
   if (sort === 'h') { const g = helikopter(a, { lack: b || 'sunny', hjalmar: c || 'orange' }); g.userData.snurra(1, 0.02); g.rotation.set(0.16, -0.62, 0); return [g, 1.55, 0]; }
   if (sort === 'b') { const g = hus(a, Math.max(1, +b || 1)); g.rotation.set(0.24, 0.42, 0); return [g, 1.02, 0]; }
   if (sort === 'l') { const g = helikopter('bumble', { lack: a }); g.userData.snurra(1, 0.02); g.rotation.set(0.16, -0.62, 0); return [g, 1.55, 0]; }
   if (sort === 'm') { const g = led(0, 0, 0, rita((f) => { ansikte(f, '#f0bd92'); hjalm(f, 0, 0.1, -0.05, 0.51, a); })); g.rotation.y = 0.45; return [g, 1, 0]; }
+  if (sort === 's') { const g = led(0, 0, 0, svansen(a)); g.rotation.y = 0.2; return [g, 1, 0]; }
   const g = led(0, 0, 0, vimpeln(a)); g.rotation.y = 0.25; return [g, 1, 0];
 }
 function ta(k) {

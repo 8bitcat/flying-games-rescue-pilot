@@ -10,20 +10,23 @@ export const ANTAL = B.OMRADEN.length * B.PER_OMRADE;
 
 // Albumet: en sida per område, en plats per slags räddad, och de gömda getterna för sig
 export const ALBUM = B.OMRADEN.map((o) => A.ALLA_VEM[o.k].map((v) => `${o.k}.${v}`));
+ALBUM.push(A.RARA.map((v) => `rare.${v}`));                              // sista sidan: de ovanliga
+export const VINTERALBUM = A.VINTER.map((v) => `winter.${v}`);            // månadens räddning har egna bilder, utan sidbelöning
 export const GETSTEG = [1, 5, 15, 30, 50, 75, 110];
 
 export function nyBas() {
   return {
     v: 1, mynt: B.BORJA.mynt, marken: B.BORJA.marken, rang: 1, erf: 0, niva: { ...B.FRAN_BORJAN }, byggs: [],
     stj: {}, getter: {}, hittade: 0, album: {}, sidor: {}, heli: 'bumble', foljer: 'juniper', egna: [], hoppat: 0,
-    dagens: { dag: 0, st: 0, tid: 0 }, show: { v: 0, ringar: 0 }, storm: { v: 0, n: 0, klar: false }, gava: { n: 0, dag: 0, svit: 0, skydd: 0 }, mal: null,
+    dagens: { dag: 0, st: 0, tid: 0 }, show: { v: 0, ringar: 0 }, storm: { v: 0, n: 0, klar: false }, lang: { v: 0, n: 0, m: 0 }, handelse: {}, svans: null, gava: { n: 0, dag: 0, svit: 0, skydd: 0 }, mal: null,
     lack: 'sunny', hjalm: 'orange', vimpel: 'classic', ager: ['sunny', 'orange', 'classic'], kopt: {}, kvitton: [], sett: {}, vanflyg: 0,
     raknat: { flyg: 0, raddade: 0, treor: 0, mynt: 0, mjuka: 0, egna: 0, larm: 0, bastatid: {} }, pass: 0, fodd: nu(), senast: nu(),
   };
 }
 
 export class Bas {
-  constructor(S, sag = () => {}) { this.S = { ...nyBas(), ...(S || {}) }; this.sag = sag; this.raknaLon(); }
+  constructor(S, sag = () => {}) { this.S = { ...nyBas(), ...(S || {}) }; this.sag = sag; this.raknaLon(); this.rangpryd(); }
+  rangpryd() { for (const k in B.RANGPRYDNAD) if (this.S.rang >= B.RANGPRYDNAD[k][0]) this.far(k); }
   nv(k) { return this.S.niva[k] || 0; }
   raknaLon() { let l = B.GRUNDLON; for (const k in this.S.niva) for (let n = (B.FRAN_BORJAN[k] || 0) + 1; n <= this.S.niva[k]; n++) l *= B.lyfter(k, n); this.lon = l; }
   steg() { for (const b of [...this.S.byggs]) if (b.slut <= nu()) this.byggt(b); }
@@ -35,7 +38,7 @@ export class Bas {
     const { S } = this;
     if (S.rang >= B.TOPPRANG) return;
     S.erf += n;
-    while (S.rang < B.TOPPRANG && S.erf >= B.rangKrav(S.rang)) { S.erf -= B.rangKrav(S.rang); S.rang++; this.faMarken(B.MARKEN.rang, 'rang'); this.sag('rang', { rang: S.rang }); }
+    while (S.rang < B.TOPPRANG && S.erf >= B.rangKrav(S.rang)) { S.erf -= B.rangKrav(S.rang); S.rang++; this.rangpryd(); this.faMarken(B.MARKEN.rang, 'rang'); this.sag('rang', { rang: S.rang }); }
   }
   oppet(vad) { return this.S.rang >= B.OPPNAR[vad]; }
 
@@ -88,7 +91,7 @@ export class Bas {
     for (let n = 0; n < (S.raknat.flyg < 3 ? 0 : i >= 0 ? 2 : 3); n++) { const o = oppna[Math.max(0, oppna.length - 1 - ((S.raknat.larm + n) % Math.min(3, oppna.length)))]; l.push({ ...A.larm(o.k, 40 + S.raknat.larm * 3 + n, S.rang), slag: 'larm', plats: n }); }
     return l;
   }
-  ladda(o) { return { ...o, par: o.typ === 'show' ? null : partid(o) }; }
+  ladda(o) { return { ...o, par: o.typ === 'show' || o.typ === 'long' ? null : partid(o) }; }
   lonFor(st, o = {}, k = {}) {
     if (o.i === 0 && !this.S.stj[0]) return B.LON.forsta;
     return this.lon * B.LON.stjarna[st] * (1 + B.LON.extra * Math.max(0, Math.min(3, (k.tagna || 1) - 1))) * (k.lon || 1) + this.lon * B.LON.get * (k.getter || 0) * (1 + B.GAVOR.getter * (k.getkraft || 0));
@@ -104,16 +107,18 @@ export class Bas {
     if (o.dagens && st) { if (S.dagens.dag !== o.dagens) { ut.marken += B.MARKEN.dagens; S.dagens = { dag: o.dagens, st, tid: k.t }; } else if (st > S.dagens.st || (st === S.dagens.st && k.t < S.dagens.tid)) S.dagens = { dag: o.dagens, st, tid: k.t }; }
     if (o.typ === 'show' && k.ok) { if (S.show.v !== o.vecka) { S.show = { v: o.vecka, ringar: 0 }; } if (k.tagna >= 7 && S.show.ringar < 7) ut.marken += B.MARKEN.show; S.show.ringar = Math.max(S.show.ringar, k.tagna); }
     if (o.storm != null && st) { if (S.storm.v !== o.vecka) S.storm = { v: o.vecka, n: 0, klar: false }; S.storm.n = Math.max(S.storm.n, o.storm + 1); if (S.storm.n >= 5 && !S.storm.klar) { S.storm.klar = true; ut.marken += B.MARKEN.storm; } }
-    if (k.ok) { S.raknat.raddade += k.raddade - k.getter; for (const v of k.vilka) this.iAlbumet(`${o.omr}.${v}`, ut); if (k.getter) { ut.get = true; S.hittade += k.getter; if (o.i >= 0) S.getter[o.i] = 1; this.dagsteg('goats', 1); } this.dagsteg('rescue', k.raddade); this.dagsteg('fly', 1); this.dagsteg('stars', st); }
+    if (o.typ === 'long') { const v = o.vecka; if (S.lang.v !== v) S.lang = { v, n: 0, m: 0 }; ut.rekord = k.tagna > S.lang.n; S.lang.n = Math.max(S.lang.n, k.tagna); S.langbast = Math.max(S.langbast || 0, k.tagna); while (B.LANG.marken[S.lang.m]?.[0] <= S.lang.n) ut.marken += B.LANG.marken[S.lang.m++][1]; }
+    if (o.handelse && st && o.hn === (S.handelse[o.handelse] || 0)) { const n = S.handelse[o.handelse] = o.hn + 1, l = B.HANDELSER.find((q) => q.k === o.handelse).lon.find((q) => q[0] === n)?.[1]; if (typeof l === 'number') ut.marken += l; else if (l) { this.far(l); ut.lack = l; } }
+    if (k.ok) { S.raknat.raddade += k.raddade - k.getter; for (const v of k.vilka) this.iAlbumet(`${A.RARA.includes(v) ? 'rare' : A.VINTER.includes(v) ? 'winter' : o.omr}.${v}`, ut); if (k.getter) { ut.get = true; S.hittade += k.getter; if (o.i >= 0) S.getter[o.i] = 1; this.dagsteg('goats', 1); } this.dagsteg('rescue', k.raddade); this.dagsteg('fly', 1); this.dagsteg('stars', st); }
     this.tjana(ut.mynt, 'uppdrag'); this.faMarken(ut.marken, 'uppdrag'); this.erfarenhet(ut.erf);
     return ut;
   }
   iAlbumet(id, ut = { nya: [] }) {
     const { S } = this, s = ALBUM.findIndex((l) => l.includes(id));
-    if (s < 0) return;
+    if (s < 0 && !VINTERALBUM.includes(id)) return;
     if (!S.album[id]) { ut.nya.push(id); S.album[id] = 0; }
     S.album[id]++;
-    if (!S.sidor[s] && ALBUM[s].every((q) => S.album[q])) { S.sidor[s] = 1; ut.sida = s; this.faMarken(B.MARKEN.albumsida, 'album'); }
+    if (s >= 0 && !S.sidor[s] && ALBUM[s].every((q) => S.album[q])) { S.sidor[s] = 1; ut.sida = s; this.faMarken(B.MARKEN.albumsida, 'album'); }
   }
 
   // ---- egna besättningar ----
@@ -155,6 +160,19 @@ export class Bas {
     const ut = this.gavan(G.n); G.n++; G.dag = dagNr(); this.tjana(ut.mynt, 'gava'); this.faMarken(ut.marken, 'gava'); return { ...ut, svit: G.svit };
   }
   dagensLarm() { return A.dagensLarm(dagNr()); }
+  langen() { return A.langflygning(veckoNr()); }
+  // månadens räddning: tre nya larm i veckan, och de gamla väntar kvar
+  handelsen(t = nu()) {
+    for (const H of B.HANDELSER) { if (this.S.rang < H.rang) continue; const d = dagNr(t) - Math.floor(Date.UTC(...H.fran) / DAG); if (d < 0 || d >= H.dagar) continue; const n = this.S.handelse[H.k] || 0, ute = Math.min(H.antal, H.per * (Math.floor(d / 7) + 1)), klar = n >= H.antal; return { ...H, n, ute, klar, kvar: H.dagar - d, nyaOm: 7 - d % 7, o: klar || n >= ute ? null : A.handelselarm(H.k, n, this.S.rang) }; }
+    return null;
+  }
+  // vilka räddade som är på besök i dag: högst tre ur albumet, nya varje dag. En ovanlig gäst med vimpel kommer alltid
+  gaster() {
+    const { S } = this; if (S.rang < 3) return []; const R = A.slump(dagNr() * 13 + 5), l = Object.keys(S.album).map((q) => q.split('.')[1]).filter((v, i, a) => a.indexOf(v) === i), med = this.vimpelgast(), ut = med ? [med] : [];
+    while (ut.length < 3 && l.length) { const [v] = l.splice(Math.floor(R() * l.length), 1); if (!ut.includes(v)) ut.push(v); } return ut;
+  }
+  vimpelgast() { const k = Object.keys(B.SVANSAR).find((q) => this.S.album['rare.' + B.SVANSAR[q]] && !this.S.ager.includes('sv_' + q)); return k ? B.SVANSAR[k] : null; }
+  taSvans(vem) { const k = Object.keys(B.SVANSAR).find((q) => B.SVANSAR[q] === vem); if (!k || !this.S.album['rare.' + vem] || this.S.ager.includes('sv_' + k)) return null; this.far('sv_' + k); this.S.svans = k; return k; }
   showen() { return A.flyguppvisning(veckoNr()); }
   stormen() { const v = veckoNr(), n = this.S.storm.v === v ? this.S.storm.n : 0; return { oppen: this.oppet('storm') && arHelg(), n, klar: n >= 5, o: n < 5 ? A.stormlarm(v, n) : null }; }
 
