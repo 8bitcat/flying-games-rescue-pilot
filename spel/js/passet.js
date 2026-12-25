@@ -9,7 +9,7 @@ import { $, $$, gor, port, fyll, ark, mynt, marken, stapel, nar, radio, tystRadi
 import { stat, skaka } from './mobil.js';
 import * as Ljud from './ljud.js';
 import { G } from './spelet.js';
-import { romb, namn, bildAv, nastaLarm } from './skarmar.js';
+import { romb, nastaNamn, bildAv, nastaLarm, stjarnmal } from './skarmar.js';
 import { erbjud, erbjudandeKort } from './handel.js';
 import { gladStund } from './rate.js';
 export let F = null;      // { o, f, vy, paus, klarT, … } medan man är i luften
@@ -20,14 +20,16 @@ export async function flyg(o, extra = {}) {
   stat('larm_start', { plats: o.i >= 0 ? 'larm' + (o.i + 1) : o.dagens ? 'dagens' : o.typ === 'show' ? 'show' : o.storm != null ? 'storm' : 'tillf' });
   await gardin(async () => {
     G.bortHem(); tystRadio(); $('#visa').replaceChildren(); bort(); const { S } = bas, P = bas.ladda(o), f = new Flygning(P, e); f.par = P.par; const vem = [S.foljer, ...bas.folk()].filter((k, i, l) => k && !bas.ute(k) && l.indexOf(k) === i);
-    const vy = new Luftvy(f, { heli: o.dagens ? 'bumble' : bas.nv(S.heli) ? S.heli : 'bumble', lack: S.lack, hjalm: S.hjalm, krok: S.ager.includes('goldhook') ? 'gold' : 'stal', vimpel: S.vimpel, hus: Object.fromEntries(Object.keys(B.HUS).map((k) => [k, bas.nv(k)])), folk: vem });
+    const vy = new Luftvy(f, { heli: o.dagens ? 'bumble' : bas.nv(S.heli) ? S.heli : 'bumble', lack: S.lack, hjalm: S.hjalm, krok: S.ager.includes('goldhook') ? 'gold' : 'stal', vimpel: S.vimpel, hus: Object.fromEntries(Object.keys(B.HUS).map((k) => [k, bas.nv(k)])), folk: vem, niva: o.dagens ? {} : S.niva });
+    // första gången i ett nytt område: hela dalen och namnet innan man lyfter
+    const varit = o.i >= 0 && Object.keys(S.stj).some((i) => Math.floor(i / B.PER_OMRADE) === o.o), nytt = !extra.guide && o.omr !== 'meadows' && !S.sett['omr_' + o.omr] && !varit; if (!extra.guide) S.sett['omr_' + o.omr] = 1; if (nytt) { vy.intro = 3; vy.kamera(0, true); extra.nytt = true; }
     F = { o, f, vy, e, paus: false, rest: 0, extra, sid0: 0, x0: 0, id: null, klarT: 0, ruta: false, stott: 0 }; f.sag = handelse; G.kam(vy.kam); instrument(); G.lage = 'luft'; Ljud.spelaLat(o.storm != null ? 'storm' : 'flyg');
   });
-  rubriken(o); if (!extra.guide) tipsa(o); G.guide?.('luften');
+  if (!extra.guide) { rubriken(o, extra.nytt); tipsa(o); } G.guide?.('luften');
 }
 function bort() { if (!F) return; F.vy.bort(); F = null; Ljud.tysta(); $('#kabin').replaceChildren(); $('#visa').replaceChildren(); }
 export const slutFlyg = bort;
-function rubriken(o) { const e = gor(`<div class="rubrik">${o.dagens ? t('op.daily') : o.storm != null ? t('stormN', o.storm + 1) : t('typ.' + o.typ)}<small>${t('o.' + o.omr)}</small></div>`); $('#kabin').append(e); setTimeout(() => e.remove(), 2150); }
+export function rubriken(o, nytt, lagt) { const omr = t('o.' + o.omr), e = gor(nytt ? `<div class="rubrik nytt">${omr}<small>${t('nyttOmr')}</small></div>` : `<div class="rubrik ${lagt ? 'lagt' : ''}">${o.dagens ? t('op.daily') : o.storm != null ? t('stormN', o.storm + 1) : t('typ.' + o.typ)}<small>${omr}</small></div>`); $('#kabin').append(e); setTimeout(() => e.remove(), nytt ? 3300 : 2150); }
 // första gången man möter något nytt säger Juniper vad det är och vad man gör
 function tipsa(o) {
   const { S } = G.bas, b = F.f.b, l = [o.typ, o.natt && 'night', o.dimma && 'fog', Math.abs(o.vind || 0) > 0.9 && 'vind', ...b.faror.map((q) => q.typ), b.get && o.i > 0 && 'gomd', o.storm != null && 'lightning'].filter((k) => k && finns('tips.' + k) && !S.sett['t_' + k]).slice(0, 2); l.forEach((k, i) => { S.sett['t_' + k] = 1; setTimeout(() => F && radio(t('tips.' + k), 'juniper', 5600), i ? 6200 : 1300); }); F.tips = l;
@@ -92,11 +94,11 @@ export const hem = () => gardin(async () => { G.stangArk(); bort(); G.tillHem();
 
 // ---- resultatet ----
 async function resultatet() {
-  const { o, f, e } = F, k = f.klar, { bas } = G, { S } = bas, forr = { mynt: S.mynt, marken: S.marken, rang: S.rang, erf: S.erf }, ut = bas.landat(o, k, e); G.spara(); stat(k.ok ? 'larm_klart' : 'larm_miss', { plats: `${o.i >= 0 ? 'larm' + (o.i + 1) : o.dagens ? 'dagens' : o.typ === 'show' ? 'show' : o.storm != null ? 'storm' : 'tillf'}:${k.st}` }); G.sagTill?.(); if (ut.nya.length) G.nyttAlbum = 1; if (k.ok) S.sett.klarat = (S.sett.klarat || 0) + 1;
-  const show = o.typ === 'show', stj = [['klarat', show ? t('s.show1') : t('s.klarat')], ['mjuk', show ? t('s.show2') : t('s.mjuk')], ['snabb', show ? t('s.show3') : f.par ? t('s.snabb', Math.floor(f.par * f.e.tid)) : t('s.klarat')]], guide = F.extra.guide;
+  const { o, f, e } = F, k = f.klar, { bas } = G, { S } = bas, forr = { mynt: S.mynt, marken: S.marken, rang: S.rang, erf: S.erf }, ut = bas.landat(o, k, e); G.spara(); stat(k.ok ? 'larm_klart' : 'larm_miss', { plats: `${o.i >= 0 ? 'larm' + (o.i + 1) : o.dagens ? 'dagens' : o.typ === 'show' ? 'show' : o.storm != null ? 'storm' : 'tillf'}:${k.st}` }); G.sagTill?.(); if (ut.nya.length) G.nyttAlbum = 1; if (k.ok) { if (!S.sett.klarat && !S.sett.vinst) { S.sett.vinst = 1; stat('forsta_vinst'); } S.sett.klarat = (S.sett.klarat || 0) + 1; }
+  const show = o.typ === 'show', stj = stjarnmal(o, f.e).map((s) => ['', s]), guide = F.extra.guide;
   const nya = new Set(ut.nya.map((q) => q.split('.')[1])), vilka = k.ok ? [...k.vilka, ...(show || k.vilka.length ? [] : [])] : [], sista = !k.ok ? t('tips.miss.' + (finns('tips.miss.' + F.sist) ? F.sist : 'mark')) : k.st === 3 ? t('perfekt') : !k.s.mjuk ? (k.stotar ? t('tips.mjuk1') : t('tips.mjuk2')) : t('tips.snabb');
   const n = bas.nastaKop(), upp = S.rang > forr.rang, rad = n && S.mynt >= n.p, erbj = k.st === 3 && !guide && erbjud('pilot');
-  const malrad = n ? `<button class="kort" style="width:100%;text-align:left;margin:0" ${guide ? '' : `data-g="${rad ? `resTill:${n.k}` : 'resNasta'}"`}><div class="bild" style="width:50px;height:50px">${bildAv(n.k, bas.nv(n.k) + 1)}</div><div class="om"><b>${rad ? t('duHarRad', namn(n.k)) : t('nasta', namn(n.k))}</b>${stapel(S.mynt / n.p, rad ? '' : 'gul')}<p>${tal(Math.min(S.mynt, n.p))}/${tal(n.p)}</p></div>${rad ? ikon('upp', 30) : ''}</button>` : '';
+  const malrad = n ? `<button class="kort" style="width:100%;text-align:left;margin:0" ${guide ? '' : `data-g="${rad ? `resTill:${n.k}` : 'resNasta'}"`}><div class="bild" style="width:50px;height:50px">${bildAv(n.k, bas.nv(n.k) + 1)}</div><div class="om"><b>${rad ? t('duHarRad', nastaNamn(n.k)) : t('nasta', nastaNamn(n.k))}</b>${stapel(S.mynt / n.p, rad ? '' : 'gul')}<p>${tal(Math.min(S.mynt, n.p))}/${tal(n.p)}</p></div>${rad ? ikon('upp', 30) : ''}</button>` : '';
   const fot = guide ? `<button class="tyg stor lyser" id="k-reshem" data-g="resHem">${ikon('hem', 28)}${t('tillBasen')}</button>` : `<button class="tyg ljus" style="flex:.62" data-g="resHem">${t('basen')}</button>${k.ok && (k.st === 3 || o.dagens || o.i < 0) ? '' : `<button class="tyg ${k.ok ? 'bla' : 'rod lyser'}" style="flex:.7" data-g="resIgen">${t('igen')}</button>`}${k.ok || !(o.i >= 0) ? `<button class="tyg rod lyser" data-g="resNasta">${t('nastaLarm')}</button>` : ''}`;
   $('#visa').innerHTML = `<div class="topp" id="reskassa" style="justify-content:center"><div class="kassa" data-kassa="mynt">${mynt(forr.mynt, 26)}</div><div class="kassa" data-kassa="marken">${marken(forr.marken, 26)}</div></div>`;
   const rk = B.rangKrav(S.rang), H = ark({ id: 'res', sort: 'mitt', farg: k.ok ? 'gron' : 'bla', utanX: true, titel: k.ok ? (o.typ === 'hoist' || o.typ === 'boat' || o.typ === 'stretcher' ? t('raddadeN', k.raddade) : t('uppdragKlart')) : t('bogserad'),

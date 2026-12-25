@@ -13,14 +13,14 @@ export function egenskaper(heli = 'bumble', niva = {}, gava = null, kraft = 1) {
     fart: 15 * h.fart * (1 + n('engine') * 0.018),
     lyft: 9.5 * h.lyft * (1 + n('engine') * 0.015),
     vajer: 15 + n('winch') * 0.7,
-    vinsch: 7 * h.vinsch * (1 + n('winch') * 0.035) * (1 + 0.2 * g('vinsch')),
+    vinsch: 7 * h.vinsch * (1 + n('winch') * 0.035) * (1 + B.GAVOR.vinsch * g('vinsch')),
     krok: 1.9 + n('hook') * 0.09 + 0.25 * g('vinsch'),
     dampning: 0.8 + n('hook') * 0.09,
-    stotar: B.SVARIGT.stotar + h.skrov + Math.floor(n('hull') / 2) + Math.round(g('stotar')),
-    mjuk: 1 + 0.2 * g('mjuk') + n('hull') * 0.015,
-    tid: 1 + 0.1 * g('tid'),
+    stotar: B.SVARIGT.stotar + h.skrov + Math.floor(n('hull') / 2) + B.hjartan(g('stotar')),
+    mjuk: 1 + B.GAVOR.mjuk * g('mjuk') + (g('stotar') > 1 ? (g('stotar') - 1) * B.GAVOR.hjartmjuk : 0) + n('hull') * 0.015,
+    tid: 1 + B.GAVOR.tid * g('tid'),
     getter: g('getter'),
-    lon: 1 + 0.05 * g('lon'),
+    lon: 1 + B.GAVOR.lon * g('lon'),
   };
 }
 

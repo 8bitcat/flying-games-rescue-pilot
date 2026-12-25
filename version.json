@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "title": "Guiden kan inte längre fastna",
-  "zip": "app-paket/pilot-1.0.1.zip",
-  "sha256": "9372020d1b1309b4aa18681f75ec6086f6adc0c195ff605a47767485ad391292"
+  "version": "1.0.2",
+  "title": "Prova lacker, delar som syns och närbild vid vinschen",
+  "zip": "app-paket/pilot-1.0.2.zip",
+  "sha256": "358aa24580663bd270f46835e1409d27fed951f6d8c30c8484944444d3c66131"
 }

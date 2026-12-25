@@ -50,6 +50,9 @@ export const FOLK = {
 for (const k in FOLK) Object.assign(FOLK[k], { steg: 4, max: 5, v: 0.8 });
 export const KOPFOLK = { fern: { g: 'mjuk' } };
 export const gavaKraft = (n) => 1 + 0.25 * (n - 1);           // en medlem på nivå n
+// vad gåvan ger per kraft. hjartmjuk: den som ger hjärtan ger också mjukare landning för varje nivå över den första
+export const GAVOR = { vinsch: 0.2, mjuk: 0.2, tid: 0.1, getter: 0.5, lon: 0.05, hjartmjuk: 0.24 };
+export const hjartan = (kraft) => Math.round(kraft);
 export const VAROR = { ...HELIKOPTRAR, ...DELAR, ...HUS, ...FOLK };
 export const sort = (k) => (HELIKOPTRAR[k] ? 'heli' : DELAR[k] ? 'del' : HUS[k] ? 'hus' : 'folk');
 export const FRAN_BORJAN = { bumble: 1, winch: 1, engine: 1, juniper: 1 };

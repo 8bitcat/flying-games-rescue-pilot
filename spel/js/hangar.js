@@ -46,7 +46,23 @@ const TYPER = {
 const rotorblad = (r, n, f1, f2) => rita((f) => { f.ror(0, -0.05, 0, 0.27, 0.22, 0.2, 8, '#3a3d4c').ror(0, 0.15, 0, 0.17, 0.05, 0.14, 8, '#c9ccd4'); for (let i = 0; i < n; i++) f.vid(0, 0.08, 0, () => { f.lada(0.42, -0.02, 0, 0.6, 0.09, 0.16, '#6d6f7c').lada(0.62, -0.035, 0, 0.16, 0.12, 0.24, '#3a3d4c'); const b = 0.17, y = 0.05, k = r - 0.95; f.yta(blanda(f1, '#ffffff', 0.12), [0.62, y, b * 0.6], [k, y, b], [k, y, -b], [0.62, y, -b * 0.6]).yta(blanda(f1, '#2b2f45', 0.25), [0.62, 0, -b * 0.6], [k, 0, -b], [k, 0, b], [0.62, 0, b * 0.6]).yta(f1, [0.62, 0, b * 0.6], [k, 0, b], [k, y, b], [0.62, y, b * 0.6]).yta(f1, [k, 0, -b], [0.62, 0, -b * 0.6], [0.62, y, -b * 0.6], [k, y, -b]); for (let j = 0; j < 3; j++) f.lada(k + 0.16 + j * 0.31, 0, 0, 0.32, 0.052, j === 2 ? 0.28 : 0.34, j % 2 ? f1 : f2); }, 0, i / n * TAU, 0); }, MATT);
 const suddig = (r, farg) => { const g = new T.CircleGeometry(r, 32); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: farg, transparent: true, opacity: 0.15, side: T.DoubleSide, depthWrite: false })); m.visible = false; return m; };
 
-export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange', krok = 'stal', pilot = true } = {}) {
+// delarna byter utseende på nivå 5, 10 och 15
+export const delsteg = (n = 0) => (n >= 15 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0);
+// kroken: större, dubbel och till slut med lampa
+export function krokform(f, steg = 0, guld = false) {
+  const c = guld ? '#f4c542' : ['#c9ccd4', '#d8dbe2', '#e6d6a8', '#fff2c8'][steg], boll = guld ? c : ['#d9533b', '#3f7fb0', '#e2902a', '#7a55a8'][steg], r = 0.24 + steg * 0.035;
+  f.boll(0, 0.1, 0, r, r, r, boll, 7, 5); if (steg > 0) f.ror(0, 0.05, 0, r * 1.06, r * 1.06, 0.1, 8, '#fff6e2');
+  for (const s of steg > 1 ? [1, -1] : [1]) f.vid(steg > 1 ? s * 0.14 : 0, -0.35, 0, () => { for (let i = 0; i < 7; i++) f.vid(0, 0, 0, () => f.lada(0, 0.24, 0, 0.2, 0.09 + steg * 0.015, 0.11 + steg * 0.02, c), 0, 0, s > 0 ? i / 9 * TAU + 0.6 : -i / 9 * TAU - 0.6); });
+  if (steg > 2) f.boll(0, -0.12, 0.16, 0.1, 0.1, 0.1, '#fff2a0', 6, 4);
+}
+// den lösa delen som flyger in och skruvas fast
+export const delform = (k, steg = 0, guld = false) => rita((f) => {
+  if (k === 'hook') krokform(f, steg, guld); else if (k === 'winch') f.vid(0, 0, -0.35, () => f.ror(0, 0, 0, 0.36, 0.36, 0.1, 10, '#8a8c98', '#c9ccd4').ror(0, 0.1, 0, 0.24, 0.24, 0.54, 9, '#d9533b').ror(0, 0.64, 0, 0.36, 0.36, 0.1, 10, '#8a8c98', '#c9ccd4'), Math.PI / 2);
+  else if (k === 'engine') f.lada(0, -0.25, 0, 1.1, 0.5, 0.7, '#6d6f7c', 0.85, '#8a8c98').vid(-0.5, 0, 0, () => f.ror(0, 0, 0, 0.16, 0.2, 0.42, 8, '#c9ccd4', '#2a2636'), 0, 0, Math.PI / 2).lada(0.2, 0.25, 0, 0.3, 0.12, 0.4, '#d9533b');
+  else f.lada(0, -0.3, 0, 1, 0.6, 0.12, '#b7bcc8').lada(-0.38, -0.2, 0.08, 0.1, 0.1, 0.06, '#6d6f7c').lada(0.38, -0.2, 0.08, 0.1, 0.1, 0.06, '#6d6f7c').lada(-0.38, 0.12, 0.08, 0.1, 0.1, 0.06, '#6d6f7c').lada(0.38, 0.12, 0.08, 0.1, 0.1, 0.06, '#6d6f7c');
+});
+
+export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange', krok = 'stal', pilot = true, niva = {}, visaKrok = false } = {}) {
   const S0 = TYPER[sort], S = { ...S0, kropp: S0.kropp.flatMap((q, i, l) => (i < l.length - 1 ? [q, q.map((v, j) => (v + l[i + 1][j]) / 2 + (j > 1 ? Math.min(0.04, v * 0.05) : 0))] : [q])) }, F = LACKFARG[lack] || EGNA[sort], monster = MONSTER[F.p] || grund, g = new T.Group(), n = 12;
   const kaross = new Form(0.06), glas = new Form(0), farg = (x, u, i, j) => monster({ x, upp: Math.sin(u * TAU), u, i, j, F });
   const ruta = (x, u) => x > S.glas && Math.sin(u * TAU) > -0.18;
@@ -91,7 +107,18 @@ export function helikopter(sort = 'bumble', { lack = 'sunny', hjalmar = 'orange'
   if (S.horn) for (const z of [-0.45, 0.45]) kaross.vid(1.15, topp(1.15) - 0.12, z, () => { kaross.vid(0, 0, 0, () => kaross.ror(0, 0, 0, 0.17, 0.12, 0.5, 6, '#e9d9b4'), 0, 0, 0.5).vid(-0.24, 0.42, 0, () => kaross.ror(0, 0, 0, 0.12, 0.02, 0.6, 6, '#c9b48a'), 0, 0, 1.15); });
   if (S.betar) for (const z of [-0.42, 0.42]) kaross.ror(2.25, -1.42, z, 0.02, 0.11, 0.6, 6, '#fff6e2');
   if (S.ogon) for (const z of [-0.62, 0.62]) kaross.vid(1.95, -0.45, z, () => kaross.ror(0, 0, 0, 0.32, 0.4, 0.22, 9, F.r, '#fff2b8').ror(0, 0.2, 0, 0.14, 0.14, 0.05, 7, '#f7c948'), 0, 0, -Math.PI / 2);
+  // motorn: ett rör till, blanka turbiner och till slut guldringar som glöder
+  const DS = { motor: delsteg(niva.engine), vinsch: delsteg(niva.winch), krok: delsteg(niva.hook), skrov: delsteg(niva.hull) };
+  if (DS.motor) { const x = S.tandem ? -2.5 : -0.4, y = topp(x) + (S.tandem ? 0.95 : 0); if (!S.tandem) kaross.vid(x - 0.9, y + 0.1, -0.24, () => kaross.ror(0, 0, 0, 0.13, 0.17, 0.4, 8, '#8a8c98', '#2a2636').ror(0, 0.28, 0, 0.175, 0.18, 0.05, 8, '#c9ccd4', '#2a2636'), 0, 0, Math.PI / 2 + 0.4); else kaross.lada(x, y + 0.3, 0, 0.5, 0.2, 0.7, '#c9ccd4');
+    if (DS.motor > 1) for (const s of [-1, 1]) { const r = 0.2 + DS.motor * 0.03, g3 = DS.motor > 2; kaross.vid(x + 0.75, y + 0.12, s * 0.62, () => kaross.ror(0, 0, 0, r * 0.8, r, 0.2, 9, '#c9ccd4', '#2a2636').ror(0, 0.2, 0, r, r, 0.75, 9, g3 ? '#f4efe4' : '#b7bcc8').ror(0, 0.42, 0, r * 1.08, r * 1.08, 0.12, 9, g3 ? '#f4c542' : F.r).ror(0, 0.95, 0, r, r * 0.7, 0.3, 9, '#6d6f7c', g3 ? '#ff8a3c' : '#2a2636'), 0, 0, Math.PI / 2); kaross.lada(x + 0.2, y - 0.02, s * 0.42, 0.3, 0.14, 0.3, '#6d6f7c'); } }
+  // skrovet: stålband runt stjärten och nosskydd, sedan nitade plåtar
+  if (DS.skrov) { const q = S.kropp[1], st = DS.skrov > 1 ? '#f4c542' : '#c9ccd4'; if (!S.tandem) { const e = S.kropp.at(-1), L = S.stjart; for (const u of DS.skrov > 1 ? [0.2, 0.45, 0.7] : [0.3, 0.6]) { const x = e[0] + (-L + 0.9 - e[0]) * u, r = e[2] + (0.2 - e[2]) * u; kaross.vid(x, e[1] + 0.24 * u, 0, () => kaross.ror(0, -0.07, 0, r + 0.05, r + 0.05, 0.14, 9, st), 0, 0, Math.PI / 2); } }
+    for (const s of [-1, 1]) { kaross.vid(q[0] - 0.12, q[1] - q[2] * 0.5, s * q[3] * 0.62, () => kaross.lada(0, -0.12, 0, 0.32, 0.2, 0.3, st), 0, s * -0.7, 0); for (const x of DS.skrov > 1 ? [dx + bred / 2 + 0.45, dx - bred / 2 - 0.45] : [dx - bred / 2 - 0.45]) { const z = ut(x, -0.45); if (z > 0.3) kaross.vid(x, -0.45, s * (z + 0.02), () => { kaross.lada(0, -0.26, 0, 0.6, 0.52, 0.07, '#b7bcc8'); for (const a of [-0.22, 0.22]) for (const b of [-0.18, 0.18]) kaross.lada(a, b - 0.04, s * 0.05, 0.08, 0.08, 0.05, st); }, s * 0.18); } } }
+  // räddningskranen över dörren visas hemma på plattan, med kroken i sin arm
+  if (visaKrok) { const x = dx + bred / 2 + 0.28; kaross.lada(x, 0.7, sz + 0.05, 0.12, 0.1, 0.7, '#6d6f7c').lada(x, 0.67, sz + 0.34, 0.18, 0.16, 0.18, '#f2b632').lada(x, 0.42, sz + 0.34, 0.035, 0.28, 0.035, '#3a3440').vid(x, 0.34, sz + 0.34, () => krokform(kaross, DS.krok, krok === 'gold'), 0, 0, 0, 0.55); }
+  g.userData.fasten = { engine: [S.tandem ? -2.4 : -0.4, topp(S.tandem ? -2.4 : -0.4) + (S.tandem ? 1 : 0.2), 0.2], winch: [0, -1.25, 0.5], hook: [dx + bred / 2 + 0.28, 0.2, sz + 0.34], hull: [dx - bred / 2 - 0.45, -0.4, 0.95] };
   // vinschen: en liten arm med trumma under dörren
+  if (DS.vinsch) { const st = DS.vinsch > 2 ? '#f4c542' : '#c9ccd4'; for (const x of [-0.44, 0.44]) kaross.lada(x, -1.44, 0, 0.1, 0.42, 1 + DS.vinsch * 0.14, st); if (DS.vinsch > 1) kaross.vid(-0.72, -1.2, -0.4, () => kaross.ror(0, 0, 0, 0.2, 0.2, 0.08, 9, '#8a8c98').ror(0, 0.08, 0, 0.14, 0.14, 0.64, 8, DS.vinsch > 2 ? '#7a55a8' : '#3f7fb0').ror(0, 0.72, 0, 0.2, 0.2, 0.08, 9, '#8a8c98', '#c9ccd4'), Math.PI / 2); if (DS.vinsch > 2) kaross.boll(0.62, -1.3, 0.5, 0.13, 0.13, 0.13, '#fff2a0', 6, 4); }
   kaross.lada(0, -1.36, 0, 0.7, 0.3, 0.5, '#5a5c6a').lada(0, -1.4, 0, 0.8, 0.07, 0.6, '#f2b632').vid(0, -1.28, -0.35, () => kaross.ror(0, 0, 0, 0.27, 0.27, 0.08, 10, '#8a8c98', '#c9ccd4').ror(0, 0.08, 0, 0.19, 0.19, 0.54, 9, krok === 'gold' ? '#f4c542' : '#d9533b').ror(0, 0.62, 0, 0.27, 0.27, 0.08, 10, '#8a8c98', '#c9ccd4'), Math.PI / 2);
   if (pilot) { const x = S.glas + 0.25, y = nos[1] - 0.45; kaross.lada(x, y, 0, 0.42, 0.56, 0.64, '#4c86a8', 0.82).lada(x + 0.2, y + 0.06, 0, 0.06, 0.48, 0.12, '#fff6e2').lada(x + 0.2, y + 0.3, 0.2, 0.05, 0.1, 0.12, '#f2b632'); for (const s of [-1, 1]) kaross.vid(x + 0.1, y + 0.42, s * 0.3, () => kaross.lada(0.22, -0.07, 0, 0.5, 0.14, 0.15, '#3f7690').boll(0.5, 0, 0, 0.09, 0.09, 0.09, '#f0bd92', 6, 4), 0, 0, -0.5); }
   { const x = S.glas + 0.95, y = nos[1] - 0.45; kaross.vid(x, y, 0, () => kaross.lada(0, 0, 0, 0.26, 0.42, 1, '#3a3d4c').lada(-0.13, 0.2, 0.25, 0.04, 0.13, 0.2, '#7fe0c0').lada(-0.13, 0.2, -0.05, 0.04, 0.13, 0.2, '#ffd76a'), 0, 0, 0.25); }

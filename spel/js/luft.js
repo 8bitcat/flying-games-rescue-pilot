@@ -1,6 +1,6 @@
 // Det man ser under en flygning. Läser Flygning och ritar: ändrar aldrig fysiken.
 import { T, Form, rita, led, blanda, LJUS, MATT, slang, TAU } from './form.js';
-import { helikopter } from './hangar.js';
+import { helikopter, krokform, delsteg } from './hangar.js';
 import { varelse, ror } from './levande.js';
 import { hus, husRor } from './bygd.js';
 import * as L from './landskap.js';
@@ -30,7 +30,7 @@ export class Luftvy {
     const hav = b.omr === 'coast' || (b.omr === 'lake' && b.typ === 'boat'), LA = L.LAND[b.omr], vf = blanda(LA.v, H.a, H.natt ? 0.55 : 0.12); this.vatten = [];
     if (hav) this.vatten.push(L.vatten(b, b.fran - 60, b.till + 60, 42, -88, vf)); else if (b.sjo) this.vatten.push(L.vatten(b, b.sjo.x - b.sjo.r - 3, b.sjo.x + b.sjo.r + 3, 42, -40, vf)); this.vatten.forEach((v) => s.add(v));
     this.smul = new Smul(s); this.basen(); this.malen(); this.faror(); this.vadret();
-    this.helin = helikopter(u.heli, { lack: u.lack, hjalmar: u.hjalm, krok: u.krok }); this.kropp = led(0, 0, 0, this.helin); s.add(this.kropp); this.vajern();
+    this.helin = helikopter(u.heli, { lack: u.lack, hjalmar: u.hjalm, krok: u.krok, niva: u.niva }); this.kropp = led(0, 0, 0, this.helin); s.add(this.kropp); this.vajern();
     if (H.natt) { this.lampa = new T.PointLight('#ffe2a0', 260, 34, 1.6); s.add(this.lampa); const k = new T.Mesh(new T.ConeGeometry(5.5, 17, 14, 1, true).translate(0, -8.5, 0), new T.MeshBasicMaterial({ color: '#ffe9ae', transparent: true, opacity: 0.1, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); this.stral = led(1.4, -0.6, 0, k); this.kropp.add(this.stral); }
     const mal = flygning.malNu(); this.kx = flygning.x + Math.sign(mal.x || 1) * 2.5; this.ky = 9; this.yaw = 0.3 * Math.sign(mal.x || 1); this.passagerare = []; this.kamera(1, true);
   }
@@ -68,8 +68,8 @@ export class Luftvy {
     if (b.dimma) { this.slojor = Array.from({ length: 7 }, (_, i) => { const m = new T.Mesh(new T.IcosahedronGeometry(6 + (i % 3) * 2, 1).scale(1.8, 0.55, 0.6), new T.MeshBasicMaterial({ color: H.c, transparent: true, opacity: 0.2, depthWrite: false, fog: false })); m.position.set(b.fran + (i + 0.5) * (b.till - b.fran) / 7, 12 + (i * 5) % 16, 7); this.scen.add(m); return m; }); }
   }
   vajern() {
-    const guld = this.u.krok === 'gold'; this.vajer = rita((f) => { f.lek = 0; f.lada(0, -1, 0, 0.09, 1, 0.09, guld ? '#d9a834' : '#3a3440'); }, MATT); this.kroken = new T.Group(); const c = guld ? '#f4c542' : '#c9ccd4';
-    this.kroken.add(rita((f) => { f.boll(0, 0.1, 0, 0.24, 0.24, 0.24, guld ? c : '#d9533b', 7, 5); f.vid(0, -0.35, 0, () => { for (let i = 0; i < 7; i++) f.vid(0, 0, 0, () => f.lada(0, 0.24, 0, 0.2, 0.09, 0.11, c), 0, 0, i / 9 * TAU + 0.6); }); })); this.sele = rita((f) => { for (let i = 0; i < 9; i++) f.vid(0, -1, 0, () => f.lada(0, 0.42, 0, 0.36, 0.12, 0.2, '#e2703a'), 0, 0, i / 9 * TAU); }); this.kroken.add(this.sele);
+    const guld = this.u.krok === 'gold'; this.vajer = rita((f) => { f.lek = 0; f.lada(0, -1, 0, 0.09, 1, 0.09, guld ? '#d9a834' : '#3a3440'); }, MATT); this.kroken = new T.Group();
+    this.kroken.add(rita((f) => krokform(f, delsteg(this.u.niva?.hook), guld))); this.sele = rita((f) => { for (let i = 0; i < 9; i++) f.vid(0, -1, 0, () => f.lada(0, 0.42, 0, 0.36, 0.12, 0.2, '#e2703a'), 0, 0, i / 9 * TAU); }); this.kroken.add(this.sele);
     if (this.f.b.typ === 'water') { this.sele.visible = false; this.hink = rita((f) => f.ror(0, -1.9, 0, 0.75, 1.1, 1.3, 9, '#d9533b', '#8f3227').lada(0, -0.7, 0, 0.06, 0.6, 1.9, '#3a3440')); this.vyta = rita((f) => f.ror(0, 0, 0, 1, 1, 0.06, 9, '#6fd0e8')); this.kroken.add(this.hink, this.vyta); }
     this.scen.add(this.vajer, this.kroken); this.dropp3 = [];
   }
@@ -134,9 +134,13 @@ export class Luftvy {
   }
   kamera(dt, genast) {
     const f = this.f, k = genast ? 1 : dt, mal = f.malNu(), vinsch = f.vinschar() && !f.last, slut = this.slut?.ok, dx = klamp(mal.x - f.x, -30, 30), r = Math.abs(dx) > 9 ? Math.sign(dx) : this.rikt * 0.4; if (Math.abs(dx) > 9) this.rikt = Math.sign(dx);
-    const V = slut ? 27 : !f.lyftat && f.t < 0.1 ? 34 : vinsch ? 43 : Math.min(56, 48 + Math.abs(f.vx) * 0.35), tx = f.x + (slut ? 0 : vinsch ? klamp(dx, -6, 6) * 0.35 : r * (f.lyftat ? 6.5 : 2.5) + f.vx * 0.12), ty = slut ? 3.4 : Math.max(f.y - (vinsch ? 8.5 : 6.5), f.markY(f.x) + 3);
+    // nära den som väntar: gå in och sänk blicken så att både kroken och den som väntar syns
+    const vid3 = f.vinschar() && f.b.typ !== 'water' ? f.last || f.kanTa().find((m) => Math.abs(f.malX(m) - f.krok.x) < 5.5) : null, nara = !!vid3 && !slut && f.last?.vem !== 'crate'; if (nara) this.djup = f.last ? f.L + 3.4 : f.y - f.malY(vid3);
+    const V = slut ? 27 : nara ? klamp(this.djup + 16, 27, 42) : !f.lyftat && f.t < 0.1 ? 34 : vinsch ? 43 : Math.min(56, 48 + Math.abs(f.vx) * 0.35), tx = f.x + (slut ? 0 : vinsch ? klamp(dx, -6, 6) * 0.35 : r * (f.lyftat ? 6.5 : 2.5) + f.vx * 0.12), ty = slut ? 3.4 : nara ? f.y - this.djup * 0.5 - 1.2 : Math.max(f.y - (vinsch ? 8.5 : 6.5), f.markY(f.x) + 3);
     this.V = mot(this.V, V, k * (slut ? 2.4 : 1.7)); this.kx = mot(this.kx, tx, k * 2.6); this.ky = mot(this.ky, ty, k * 2.8); this.yaw = mot(this.yaw, slut ? 0.18 : r * 0.36, k * 0.9); this.skak = Math.max(0, this.skak - dt * 2.4);
-    const D = this.V / 2 / Math.tan(18 * Math.PI / 180), lu = slut ? 0.2 : 0.13, sk = this.skak * this.skak * 0.9, K = this.kam; K.position.set(this.kx - Math.sin(this.yaw) * D * Math.cos(lu) + Math.sin(this.t * 61) * sk, this.ky + Math.sin(lu) * D + Math.cos(this.t * 53) * sk, Math.cos(this.yaw) * D * Math.cos(lu)); K.lookAt(this.kx, this.ky, 0);
+    // första gången i ett område: hela bilden först, sedan in till helikoptern
+    let bV = this.V, bx = this.kx, by = this.ky; if (this.intro > 0) { this.intro -= dt * (f.lyftat ? 3.5 : 1); const q = klamp(this.intro / 2.2, 0, 1), u = q * q * (3 - 2 * q); bV += (104 - bV) * u; bx += (klamp(mal.x * 0.5, -50, 50) - bx) * u; by += (17 - by) * u; }
+    const D = bV / 2 / Math.tan(18 * Math.PI / 180), lu = slut ? 0.2 : 0.13, sk = this.skak * this.skak * 0.9, K = this.kam; K.position.set(bx - Math.sin(this.yaw) * D * Math.cos(lu) + Math.sin(this.t * 61) * sk, by + Math.sin(lu) * D + Math.cos(this.t * 53) * sk, Math.cos(this.yaw) * D * Math.cos(lu)); K.lookAt(bx, by, 0);
     this.dimma.near = this.H.dimma ? D - 4 : D + 16; this.dimma.far = this.H.dimma ? D + 42 : D + 230; const { sol } = this.ljus; sol.target.position.set(this.kx, this.ky - 2, 0); sol.position.set(this.kx - 16, this.ky + 26, 24); this.sol.position.set(this.kx + 26 + Math.sin(this.yaw) * 60, this.ky + 34, -150);
   }
   plats(x, y, z = 0) { V3.set(x, y, z).project(this.kam); return { x: (V3.x + 1) / 2 * innerWidth, y: (1 - V3.y) / 2 * innerHeight, bak: V3.z > 1 }; }

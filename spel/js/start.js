@@ -12,7 +12,7 @@ import { G } from './spelet.js';
 import * as K from './skarmar.js';
 import * as P from './passet.js';
 import * as Guide from './guide.js';
-import { kopplaKop, erbjudande, erbjud, tack } from './handel.js';
+import { kopplaKop, erbjudande, erbjud, tack, basErbjudande } from './handel.js';
 import { oppnaButiken } from './shop.js';
 import { startaNotiser, kanFraga, fragaApple, nejTack, sagTill } from './notify.js';
 import { startaUppdatering } from './appupdate.js';
@@ -38,19 +38,26 @@ G.bortHem = () => { G.stangArk(); if (G.hem) G.hem.zoom = null; };
 G.stangArk = () => { oppet?.bort(true); };
 G.tillHem = () => { if (!G.hem) G.hem = new Hemvy(bas); G.hem.uppdatera(); G.hem.zoom = null; G.kam(G.hem.kam); G.lage = 'hem'; $('#kabin').classList.remove('dold'); $('#radio').className = 'hemma'; $('#visa').replaceChildren(); K.hemHud(); Ljud.tysta(); Ljud.spelaLat('basen'); setTimeout(() => { Guide.hande('hemma'); hemma(); vidare(); }, 60); };
 G.nyaTal = () => K.kassorna(); G.meny = (l) => K.menyn(l); G.karta = (v) => K.kartan(v); G.visaVara = (k) => K.visaVara(k); G.visaLaget = () => K.lagetArk('folk'); G.visaHeli = (k) => K.helikoptern(k); G.flyg = (o) => P.flyg(o); G.erbjudande = erbjudande; G.sagTill = sagTill;
-G.guide = (v, d) => Guide.hande(v, d); G.guideFar = (v) => Guide.far(v); G.guideIgen = () => Guide.spelaIgen(); G.guideKlar = () => { if (G.lage === 'hem') K.hemHud(); setTimeout(vidare, 500); };
+G.guide = (v, d) => Guide.hande(v, d); G.guideFar = (v) => Guide.far(v); G.guideIgen = () => Guide.spelaIgen(); G.guideKlar = () => { if (S.rang < 8 && !S.sett.skymt) { S.sett.skymt = 1; iKo(() => ark({ id: 'skymt', sort: 'mitt', farg: 'bla', titel: t('skymt'), html: `<div class="skymt"><img data-p="h:wren" alt=""></div><p class="sag"><b style="font:400 22px Vinge">${t('h.wren')}</b><br>${t('skymtOm', B.HELIKOPTRAR.wren.r)}</p>`, fot: `<button class="tyg rod stor lyser" data-g="karta">${t('flyg')}</button>` })); } if (G.lage === 'hem') K.hemHud(); setTimeout(vidare, 500); };
 G.kollaErbjudande = () => {};
 nastaFar(() => G.lage === 'hem' && !Guide.aktiv());
 let fragat = false;
 function hemma() {                                  // det som kan fråga något när man kommit hem
   if (Guide.pagar() || G.lage !== 'hem') return;
+  if (S.rang >= B.ERBJUDANDE.basFranRang && erbjud('airbase')) iKo(basErbjudande);
   if (kanFraga() && (S.sett.klarat || 0) >= 2 && !fragat) { fragat = true; iKo(() => K.fraga({ titel: t('notisFraga'), farg: 'rod', bild: ikonBild(), text: t('notisText'), knappar: `<button class="tyg ljus" data-g="notisNej">${t('inteNu')}</button><button class="tyg lyser" data-g="notisJa">${t('paminnMig')}</button>` })); }
 }
 const ikonBild = () => '<img data-p="f:juniper" alt="" style="width:92px;height:92px">';
 nar({ notisJa: () => { oppet?.bort(); fragaApple(); }, notisNej: () => { oppet?.bort(); nejTack(); } });
+// en ny helikopter rullar ut på plattan medan laget går åt sidan, och man väljer själv om den ska flyga
+function nyHeli(k) {
+  G.spara?.(); if (G.lage === 'luft') radio(t('klarBygge', K.namn(k))); if (['heli', 'hus'].includes(oppet?.id)) oppet.bort();
+  iKo(() => { G.hem.rulla(k); regn(24); Ljud.spela('jubel'); return ark({ id: 'nyheli', klar: true, farg: 'gul', titel: t('klarBygge', K.namn(k)), html: `<p class="sag" style="text-align:center">${t(`h.${k}.om`)}</p>`, fot: `<button class="tyg ljus" data-g="stang">${t('sen')}</button><button class="tyg rod lyser" data-g="flygNyHeli:${k}">${t('flygNu')}</button>`, vidStang: (byte) => { G.hem.prova(); erbjud('paint'); if (!byte) { G.hem.titta(null); K.hemHud(); } } }); });
+}
+nar({ flygNyHeli: (k) => { S.heli = k; G.spara(); stat('ny_heli', { plats: k }); G.hem.titta(null); K.kartan(); } });
 function klart(k) {
-  G.spara?.(); Ljud.spela('klar'); if (B.sort(k) === 'heli') { if (S.heli === 'bumble' || S.rang < 14) S.heli = k; G.hem?.uppdatera(); erbjud('paint'); } if (!G.hem) return; if (G.lage !== 'hem') { if (G.lage === 'luft') radio(t('klarBygge', K.namn(k))); return; }
-  G.hem.uppdatera(); if (oppet?.om) oppet.om(); else if (!oppet && !Guide.pagar()) { G.hem.titta(B.sort(k) === 'heli' ? 'heli' : k); setTimeout(() => { if (!oppet && G.hem) G.hem.titta(null); }, 2300); } else if (oppet?.id === 'hus') oppet.om(); regn(24); radio(t('klarBygge', K.namn(k)), S.niva.gus ? 'gus' : 'juniper'); K.kassorna(); if (!oppet) K.hemHud();
+  G.spara?.(); Ljud.spela('klar'); if (B.sort(k) === 'heli') { nyHeli(k); return; } if (!G.hem) return; if (G.lage !== 'hem') { if (G.lage === 'luft') radio(t('klarBygge', K.namn(k))); return; }
+  G.hem.uppdatera(); if (oppet?.om) oppet.om(); else if (!oppet && !Guide.pagar()) { G.hem.titta(k); setTimeout(() => { if (!oppet && G.hem) G.hem.titta(null); }, 2300); } else if (oppet?.id === 'hus') oppet.om(); regn(24); radio(t('klarBygge', K.namn(k)), S.niva.gus ? 'gus' : 'juniper'); K.kassorna(); if (!oppet) K.hemHud();
 }
 G.bytSprak = async (l) => { minne.spara('sprak', l); await laddaText(l); stat('sprak', { plats: l }); G.stangArk(); if (P.F) { P.instrument(); G.fortsatt(); } else K.hemHud(); sagTill(true); };
 
@@ -74,7 +81,9 @@ function bild(nu) {
 // ---- start ----
 kopplaKop(); const borta = bas.borta(); G.spara();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { G.spara(); if (G.lage === 'luft') P.pausa(); } else { bas.steg(); forr = performance.now(); if (G.lage === 'hem' && !oppet) K.hemHud(); } });
-window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false });
+// TestFlight märks för sig i mätningen, så att provspel aldrig räknas som riktiga spelare
+const matstart = (kanal) => { if (matstart.klar) return; matstart.klar = 1; window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false, ...(kanal ? { kanal } : {}) }); };
+{ const vet = minne.las('kanal'), np = tillagg('NativePurchases'); if (vet || !np?.getAppTransaction) matstart(vet); else { setTimeout(() => matstart(), 2500); Promise.resolve(np.getAppTransaction()).then((r) => { const m = r?.appTransaction?.environment, k = m === 'Production' ? 'appstore' : m ? 'testflight' : null; if (k) minne.spara('kanal', k); matstart(k); }).catch(() => matstart()); } }
 if (!(await Guide.borja())) {
   G.tillHem(); $('#gardin').classList.remove('ner');
   setTimeout(() => { if (bas.gavaVantar()) iKo(() => K.gavan()); else if (borta.hemma.length) radio(t('lagetHemma', t('f.' + borta.hemma[0].k)), borta.hemma[0].k); }, 900);

@@ -41,7 +41,7 @@ export function steg() {
   if (nu == null) return; const s = STEG[nu]; if (s.m) lagg();
   if (s.n === 'dra' && P.F && rot) { const hog = ovan(P.F.f) && !lagt(P.F.f), q = $('.bubbla span', rot), x = t(hog ? 'g1.sjunk' : 'g1.dra'); if (q.textContent !== x) { q.textContent = x; $('.finger', rot).style.display = hog ? 'none' : ''; } }
   if (s.nar && P.F && !P.F.f.klar && s.nar(P.F.f)) vidare(); }
-function vidare() { if (!igen) stat('guide_steg_' + (nu + 1)); if (STEG[nu].g) Ljud.spela('stjarna', 0.6); till(nu + 1); }
+function vidare() { if (!igen) stat('guide_steg_' + (nu + 1)); if (STEG[nu].g) Ljud.spela('stjarna', 0.6); if (nu === 0 && P.F) P.rubriken(P.F.o, false, true); till(nu + 1); }
 export function hande(vad, d) {
   if (nu == null) return; const s = STEG[nu]; if (vad === 'resultat' && nu < 5) { till(igen ? 99 : 6); return; } if (vad === 'ombord' && nu < 3) { till(4); return; } if (s.v === vad) { vidare(); return; } if (vad === 'luften' && nu > 6 && nu < 12) { till(12); return; } if (vad === 'upp' && nu === 3 && !P.F?.f.last) till(2); void d;
 }

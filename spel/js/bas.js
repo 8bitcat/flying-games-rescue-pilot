@@ -91,7 +91,7 @@ export class Bas {
   ladda(o) { return { ...o, par: o.typ === 'show' ? null : partid(o) }; }
   lonFor(st, o = {}, k = {}) {
     if (o.i === 0 && !this.S.stj[0]) return B.LON.forsta;
-    return this.lon * B.LON.stjarna[st] * (1 + B.LON.extra * Math.max(0, Math.min(3, (k.tagna || 1) - 1))) * (k.lon || 1) + this.lon * B.LON.get * (k.getter || 0) * (1 + 0.5 * (k.getkraft || 0));
+    return this.lon * B.LON.stjarna[st] * (1 + B.LON.extra * Math.max(0, Math.min(3, (k.tagna || 1) - 1))) * (k.lon || 1) + this.lon * B.LON.get * (k.getter || 0) * (1 + B.GAVOR.getter * (k.getkraft || 0));
   }
   // Resultatet från Flygning.klar → vad spelaren får
   landat(o, k, e = this.egenskaper(o)) {

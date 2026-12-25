@@ -24,7 +24,7 @@ export function erbjud(k) {
 }
 const BILD = { pilot: () => port('f:fern'), crew: () => ikon('lag', 50), paint: () => port('l:shark'), airbase: () => port('l:aurora'), pouch: () => ikon('marke', 38), chest: () => ikon('marke', 50) }, bilden = (k) => BILD[k](), full = (s) => s.replace('<img', '<img style="width:100%;height:100%;object-fit:cover"');
 const knapp = (k, klass = 'gul') => (ager(k) ? `<span class="tyg liten ljus" style="box-shadow:none">${ikon('bock2', 20)}${t('ager')}</span>` : `<button class="tyg liten ${klass}" data-g="kopa:${k}">${prisFor(k)}</button>`);
-export const erbjudandeKort = (k) => `<div class="kort vald" data-sku="${k}" style="margin-bottom:9px"><div class="bild" style="overflow:hidden">${full(bilden(k))}</div><div class="om"><h3>${t('k.' + k)}</h3><p>${t(`k.${k}.om`)}</p></div><button class="tyg liten gul" data-g="kopa:${k}">${prisFor(k)}</button></div>`;
+export const erbjudandeKort = (k, plats = '') => `<div class="kort vald" data-sku="${k}" style="margin-bottom:9px"><div class="bild" style="overflow:hidden">${full(bilden(k))}</div><div class="om"><h3>${t('k.' + k)}</h3><p>${t(`k.${k}.om`)}</p></div><button class="tyg liten gul" data-g="kopa:${k}${plats ? ':' + plats : ''}">${prisFor(k)}</button></div>`;
 export function butiken(plats = 'hem') {
   platsNu = plats; stat8('butik', plats);
   const inne = () => {
@@ -43,7 +43,13 @@ export function butiken(plats = 'hem') {
   const visa = { marken_slut: 'pouch', lack: 'paint', hjalm: 'pilot', lag: 'crew', marken: 'pouch', erbjudande: erbjudande()?.k }[plats];
   if (visa) setTimeout(() => $(`[data-sku="${visa}"]`, H.el)?.animate([{ boxShadow: '0 0 0 0 #d9533b' }, { boxShadow: '0 0 0 5px #d9533b' }, { boxShadow: '0 0 0 0 #d9533b' }], { duration: 750, iterations: 2 }), 320); return H;
 }
-async function kopa(k) {
+// Hela basen visas en gång, från rang 12, med allt som ingår. Sedan ligger den kvar i butiken
+export function basErbjudande() {
+  const rad = (bild, s) => `<div class="ruta" style="min-height:84px;justify-content:center">${bild}<b>${s}</b></div>`;
+  return ark({ id: 'bas', sort: 'mitt', farg: 'gul', titel: t('k.airbase'), html: `<div style="text-align:center;margin:-4px 0 8px">${port('l:aurora').replace('<img', '<img style="width:150px;height:112px;object-fit:cover"')}</div><div class="tva">${rad(ikon('lag', 40), t('k.crew'))}${rad(port('l:shark'), t('tioLack'))}${rad(ikon('marke', 40), `+${tal(B.KOPEN.airbase.marken)}`)}${rad(ikon('hook', 40), t('guldkrok'))}</div><p class="not" style="margin-top:9px">${t('basKvar')}</p>`, fot: `<button class="tyg ljus" data-g="stang">${t('inteNu')}</button><button class="tyg rod" data-g="kopa:airbase:rang12">${prisFor('airbase')}</button>` });
+}
+async function kopa(v) {
+  const [k, plats] = v.split(':'); if (plats) platsNu = plats;
   if (performance.now() < slapp) return; slapp = performance.now() + 60000; const svar = await kop(k, platsNu); slapp = 0;
   if (svar === 'avbrutet') return; if (svar === 'vantar') { radio(t('kopVantar')); return; } if (svar === 'agt') { oppet?.om?.(); return; }
   if (svar !== 'ok') { Ljud.spela('nej'); if (!window.__kopskydd) radio(t('kopFel')); return; } tack(k);
