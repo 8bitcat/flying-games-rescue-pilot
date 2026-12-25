@@ -13,6 +13,7 @@ import { romb, nastaNamn, bildAv, nastaLarm, stjarnmal } from './skarmar.js';
 import { erbjud, erbjudandeKort } from './handel.js';
 import { gladStund } from './rate.js';
 import { vanner } from './vanner.js';
+import { gcSkicka } from './gamecenter.js';
 export let F = null;      // { o, f, vy, paus, klarT, … } medan man är i luften
 const klamp = (v, a, b) => Math.max(a, Math.min(b, v)), DRA = 62;
 
@@ -95,7 +96,7 @@ export const hem = () => gardin(async () => { G.stangArk(); bort(); G.tillHem();
 
 // ---- resultatet ----
 async function resultatet() {
-  const { o, f, e } = F, k = f.klar, { bas } = G, { S } = bas, forr = { mynt: S.mynt, marken: S.marken, rang: S.rang, erf: S.erf }, ut = bas.landat(o, k, e); G.spara(); stat(k.ok ? 'larm_klart' : 'larm_miss', { plats: `${o.i >= 0 ? 'larm' + (o.i + 1) : o.typ === 'long' ? 'long' : o.handelse ? o.handelse : o.dagens ? 'dagens' : o.typ === 'show' ? 'show' : o.storm != null ? 'storm' : 'tillf'}:${k.st}` }); G.sagTill?.(); if (o.typ === 'long') { tystRadio(); vanner.vecka(S.lang); } if (ut.lack) { S.lack = ut.lack; G.spara(); } if (ut.nya.length) G.nyttAlbum = 1; if (k.ok) { if (!S.sett.klarat && !S.sett.vinst) { S.sett.vinst = 1; stat('forsta_vinst'); } S.sett.klarat = (S.sett.klarat || 0) + 1; }
+  const { o, f, e } = F, k = f.klar, { bas } = G, { S } = bas, forr = { mynt: S.mynt, marken: S.marken, rang: S.rang, erf: S.erf }, ut = bas.landat(o, k, e); G.spara(); stat(k.ok ? 'larm_klart' : 'larm_miss', { plats: `${o.i >= 0 ? 'larm' + (o.i + 1) : o.typ === 'long' ? 'long' : o.handelse ? o.handelse : o.dagens ? 'dagens' : o.typ === 'show' ? 'show' : o.storm != null ? 'storm' : 'tillf'}:${k.st}` }); G.sagTill?.(); gcSkicka(); if (o.typ === 'long') { tystRadio(); vanner.vecka(S.lang); } if (ut.lack) { S.lack = ut.lack; G.spara(); } if (ut.nya.length) G.nyttAlbum = 1; if (k.ok) { if (!S.sett.klarat && !S.sett.vinst) { S.sett.vinst = 1; stat('forsta_vinst'); } S.sett.klarat = (S.sett.klarat || 0) + 1; }
   const show = o.typ === 'show', stj = stjarnmal(o, f.e).map((s) => ['', s]), guide = F.extra.guide;
   const lang = o.typ === 'long', nya = new Set(ut.nya.map((q) => q.split('.')[1])), vilka = k.ok ? (lang ? [...new Set(k.vilka)] : k.vilka) : [], sista = lang ? (ut.rekord ? t('langRekord') : t('langBast', S.lang.n)) : !k.ok ? t('tips.miss.' + (finns('tips.miss.' + F.sist) ? F.sist : 'mark')) : k.st === 3 ? t('perfekt') : !k.s.mjuk ? (k.stotar ? t('tips.mjuk1') : t('tips.mjuk2')) : t('tips.snabb');
   const n = bas.nastaKop(), upp = S.rang > forr.rang, rad = n && S.mynt >= n.p, erbj = k.st === 3 && !guide && erbjud('pilot');

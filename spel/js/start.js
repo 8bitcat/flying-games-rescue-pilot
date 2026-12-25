@@ -16,6 +16,8 @@ import { kopplaKop, erbjudande, erbjud, tack, basErbjudande } from './handel.js'
 import { oppnaButiken } from './shop.js';
 import { startaNotiser, kanFraga, fragaApple, nejTack, sagTill } from './notify.js';
 import { startaUppdatering } from './appupdate.js';
+import { startaGC, gcSkicka } from './gamecenter.js';
+import { vanner } from './vanner.js';
 
 await Promise.all([laddaText(), document.fonts.load('20px Vinge'), document.fonts.load('800 16px Skylt'), document.fonts.load('600 16px Skylt')]);
 // ---- sparfilen ----
@@ -91,6 +93,10 @@ if (!(await Guide.borja())) {
 }
 requestAnimationFrame(bild); oppnaButiken((k) => { if (k) tack(k); else if (oppet?.id === 'butik') oppet.om(); G.nyaTal(); });
 const nastaKlar = () => { const b = S.byggs[0], e = S.egna.reduce((a, q) => (!a || q.slut < a.slut ? q : a), null); return { bygge: b?.slut || 0, vad: b ? K.namn(b.k) : '', lag: e?.slut || 0, vem: e ? t('f.' + e.k) : '' }; };
-startaNotiser({ lage: nastaKlar, jag: () => ({ rang: S.rang, svit: S.gava.svit, idag: S.dagens.dag === dagNr() ? G.poang(S.dagens) : 0 }), oppnad: () => {} }); startaUppdatering(); try { tillagg('SplashScreen')?.hide(); tillagg('StatusBar')?.hide?.(); } catch { /* saknas */ }
+startaNotiser({ lage: nastaKlar, jag: () => ({ rang: S.rang, svit: S.gava.svit, idag: S.dagens.dag === dagNr() ? G.poang(S.dagens) : 0 }), oppnad: () => {} }); startaUppdatering(); if ((S.sett.klarat || 0) >= 2) startaGC(S);
+// länkar in i spelet: rescuepilot://winter (händelsen i App Store) och rescuepilot://v/123456 (en kompis kod)
+function lank(url) { if (!url || !S.sett.klarat) return; const kod = vanner.kodUrLank(url); if (kod) iKo(() => { K.kompisarna(kod); return oppet; }); else if (/winter/.test(url)) { const h = bas.handelsen(); iKo(() => { if (h?.o) K.kartan('h'); else K.kartan(); return oppet; }); } if (G.lage === 'hem') vidare(); }
+const APP = tillagg('App'); APP?.addListener?.('appUrlOpen', (e) => lank(e?.url)); APP?.getLaunchUrl?.()?.then((e) => lank(e?.url)).catch(() => {}); if (FRAGA.has('prov')) window.lank = lank;
+try { tillagg('SplashScreen')?.hide(); tillagg('StatusBar')?.hide?.(); } catch { /* saknas */ }
 if (FRAGA.has('prov')) Object.assign(window, { G, P, Guide, KS: K, tack, gardin, ark, Ljud, SPR, speldag, B, rit });
 window.klar = 1;

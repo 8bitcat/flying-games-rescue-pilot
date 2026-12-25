@@ -24,3 +24,5 @@ function ta(k) {
 }
 function mala() { const n = vantar.entries().next().value; if (!n) { igang = false; return; } const [k, l] = n; vantar.delete(k); let u = ''; try { u = ta(k); } catch (e) { console.warn('porträtt', k, e.message); } klara.set(k, u); l.forEach((f) => f(u)); setTimeout(mala, 0); }
 export function bild(k, klar) { if (klara.has(k)) { klar(klara.get(k)); return; } if (vantar.has(k)) vantar.get(k).push(klar); else vantar.set(k, [klar]); if (!igang) { igang = true; setTimeout(mala, 0); } }
+// stor bild till App Store och Game Center (tools/gcbilder.cjs)
+export function storbild(k, px) { if (!duk) box(); duk.setSize(px, px); const u = ta(k); duk.setSize(S, S); return u; }
