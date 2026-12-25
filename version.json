@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "title": "Game Center och länkar från App Store",
-  "zip": "app-paket/pilot-1.1.0.zip",
-  "sha256": "bb761951b1c539ef695f8ec33c91a1d2813d8c8beefc57f3fe533429a2a15cda"
+  "version": "1.1.1",
+  "title": "Länken till vinterräddningen visar när den öppnar",
+  "zip": "app-paket/pilot-1.1.1.zip",
+  "sha256": "3c8d4dc842510b7cf6fe58d5369e13e659ccbe57a6003b1ef93175efb3a2637d"
 }

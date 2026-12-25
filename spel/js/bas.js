@@ -166,6 +166,11 @@ export class Bas {
     for (const H of B.HANDELSER) { if (this.S.rang < H.rang) continue; const d = dagNr(t) - Math.floor(Date.UTC(...H.fran) / DAG); if (d < 0 || d >= H.dagar) continue; const n = this.S.handelse[H.k] || 0, ute = Math.min(H.antal, H.per * (Math.floor(d / 7) + 1)), klar = n >= H.antal; return { ...H, n, ute, klar, kvar: H.dagar - d, nyaOm: 7 - d % 7, o: klar || n >= ute ? null : A.handelselarm(H.k, n, this.S.rang) }; }
     return null;
   }
+  // händelsen när den inte går att flyga än: hur många dagar till starten och vilken rang som saknas (för länken från App Store)
+  handelsenSnart(t = nu()) {
+    for (const H of B.HANDELSER) { const d = dagNr(t) - Math.floor(Date.UTC(...H.fran) / DAG); if (d >= H.dagar) continue; return { ...H, n: this.S.handelse[H.k] || 0, dagarTill: Math.max(0, -d), rangTill: this.S.rang < H.rang ? H.rang : 0 }; }
+    return null;
+  }
   // vilka räddade som är på besök i dag: högst tre ur albumet, nya varje dag. En ovanlig gäst med vimpel kommer alltid
   gaster() {
     const { S } = this; if (S.rang < 3) return []; const R = A.slump(dagNr() * 13 + 5), l = Object.keys(S.album).map((q) => q.split('.')[1]).filter((v, i, a) => a.indexOf(v) === i), med = this.vimpelgast(), ut = med ? [med] : [];
