@@ -40,7 +40,7 @@ export function instrument() {
   <div class="dithem"><i>${ikon('pil', 24)}</i><span></span></div>${o.typ === 'show' ? '' : `<button class="vinschen" id="k-vinsch"></button>`}`;
   const v = $('#k-vinsch'); if (v) v.addEventListener('pointerdown', (h) => { h.stopPropagation(); tryckVinsch(); }); F.vinschText = F.ditText = ''; F.hj = e.stotar; visa();
 }
-export function tryckVinsch() { if (!F || F.paus || F.f.klar) return; if (G.guide && !G.guideFar('vinsch')) return; const forr = F.f.lage, p = F.f.droppar.length, v = F.f.vatten; F.f.knapp(); const hande = F.f.lage !== forr || F.f.droppar.length !== p || F.f.vatten !== v; if (hande) { Ljud.spela('klick'); skaka(); } else { Ljud.spela('nej', 0.6); $('#k-vinsch')?.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 160); } G.guide?.('vinsch'); }
+export function tryckVinsch() { if (!F || F.paus || F.f.klar) return; if (G.guide && !G.guideFar('vinsch')) return; const forr = F.f.lage, p = F.f.droppar.length, v = F.f.vatten; F.f.knapp(); const hande = F.f.lage !== forr || F.f.droppar.length !== p || F.f.vatten !== v; if (hande) { Ljud.spela('klick'); skaka(); } else { Ljud.spela('nej', 0.6); $('#k-vinsch')?.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 160); } if (F.f.lage === 'ner') G.guide?.('vinsch'); }
 const satt = (e, s) => { if (e && e.textContent !== s) e.textContent = s; };
 function visa() {
   const { f, o } = F, b = f.b, alla = b.mal.length, m = f.malNu(); satt($('#i-mal'), `${f.tagna}/${alla}`); if (f.par) { const g = f.par * f.e.tid; satt($('#i-tid'), `${Math.floor(f.t)}/${Math.floor(g)} s`); $('#i-tidr').style.opacity = f.t > g ? 0.45 : 1; }

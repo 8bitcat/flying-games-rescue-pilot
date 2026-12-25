@@ -1,1 +1,6 @@
-{ "version": "1.0.0", "title": "" }
+{
+  "version": "1.0.1",
+  "title": "Guiden kan inte längre fastna",
+  "zip": "app-paket/pilot-1.0.1.zip",
+  "sha256": "9372020d1b1309b4aa18681f75ec6086f6adc0c195ff605a47767485ad391292"
+}
